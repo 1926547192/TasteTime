@@ -1,0 +1,8 @@
+target/
+data/
+.env
+node_modules/
+*.jks
+*.keystore
+.idea/
+*.iml
