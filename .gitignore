@@ -6,3 +6,5 @@ node_modules/
 *.keystore
 .idea/
 *.iml
+*.mv.db
+*.trace.db
