@@ -1,0 +1,2579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#204737">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23d9562b'/%3E%3Cpath d='M18 32h28c0 10-6 16-14 16s-14-6-14-16Z' fill='%23fff3d7'/%3E%3C/svg%3E">
+  <title>食光 TasteTime · 好好吃一顿午饭</title>
+  <style>
+    /* ─────────────────────────────────────────────────────────────
+       食光 TasteTime · 角色 E 的单文件页面
+       HTML 放结构，CSS 管排版，JavaScript 负责请求与更新界面。
+       不依赖外部字体、图片或脚本；通过 Java 服务打开 http://127.0.0.1:8080/
+       ───────────────────────────────────────────────────────────── */
+    :root {
+      --paper: #f7f0e3;
+      --paper-deep: #efe3d0;
+      --surface: #fffaf1;
+      --surface-strong: #fffdf8;
+      --ink: #24372f;
+      --ink-soft: #4f6258;
+      --muted: #756f62;
+      --line: #e5d8c4;
+      --line-strong: #d4c2a6;
+      --orange: #d9562b;
+      --orange-deep: #aa3c19;
+      --orange-soft: #ffe4d3;
+      --green: #204737;
+      --green-deep: #143328;
+      --green-soft: #e1eee5;
+      --gold: #eab665;
+      --gold-soft: #fff0cf;
+      --red: #a3372d;
+      --red-soft: #fde9e2;
+      --blue: #345e6a;
+      --shadow-sm: 0 8px 22px rgba(82, 55, 27, .07);
+      --shadow-md: 0 24px 55px rgba(82, 55, 27, .13);
+      --radius-sm: 12px;
+      --radius-md: 20px;
+      --radius-lg: 28px;
+      --radius-xl: 36px;
+      --sans: "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", "Hiragino Sans GB", system-ui, sans-serif;
+      --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 300px;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.7;
+      background:
+        radial-gradient(900px 480px at 96% -6%, rgba(234, 182, 101, .30), transparent 67%),
+        radial-gradient(820px 620px at -12% 38%, rgba(74, 127, 98, .12), transparent 65%),
+        var(--paper);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: .22;
+      background-image: radial-gradient(rgba(65, 45, 23, .35) .6px, transparent .6px);
+      background-size: 8px 8px;
+      mask-image: linear-gradient(to bottom, #000, transparent 55%);
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid #ed9a4e;
+      outline-offset: 3px;
+    }
+    h1, h2, h3, h4, p, dl, dd { margin: 0; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    button { color: inherit; }
+    .visually-hidden {
+      position: absolute !important;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0);
+      white-space: nowrap; border: 0;
+    }
+    .skip-link {
+      position: fixed; top: -80px; left: 16px; z-index: 200;
+      padding: 10px 18px; border-radius: 0 0 12px 12px;
+      background: var(--ink); color: #fff; text-decoration: none;
+      transition: top .15s ease;
+    }
+    .skip-link:focus { top: 0; }
+    .eyebrow, .kicker {
+      color: var(--orange-deep);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .18em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    /* ── 顶部导航 ─────────────────────────────────────────────── */
+    .site-header {
+      position: sticky; top: 0; z-index: 80;
+      border-bottom: 1px solid rgba(196, 173, 139, .42);
+      background: rgba(247, 240, 227, .88);
+      backdrop-filter: blur(18px) saturate(1.15);
+      -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    }
+    .header-inner {
+      width: min(100% - 40px, 1240px);
+      min-height: 78px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .brand {
+      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 11px;
+      border: 0; background: transparent; padding: 5px 0;
+    }
+    .brand-mark {
+      position: relative; width: 39px; height: 39px; flex: 0 0 auto;
+      border-radius: 50%; background: var(--orange);
+      box-shadow: inset 0 0 0 5px rgba(255, 244, 219, .25), 0 7px 15px rgba(170, 60, 25, .23);
+    }
+    .brand-mark::before {
+      content: ""; position: absolute; inset: 9px;
+      border-radius: 50%; border: 2px solid #fff6df; border-right-color: transparent;
+      transform: rotate(-25deg);
+    }
+    .brand-mark::after {
+      content: ""; position: absolute; width: 6px; height: 6px; right: 5px; top: 6px;
+      border-radius: 50%; background: var(--gold);
+    }
+    .brand-word { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
+    .brand-word strong { font: 800 25px/1.1 var(--serif); letter-spacing: .06em; color: var(--ink); }
+    .brand-word small { margin-top: 5px; font-size: 9px; font-weight: 800; letter-spacing: .27em; color: var(--muted); }
+    .header-right { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .primary-nav {
+      display: flex; align-items: center; gap: 3px; padding: 4px;
+      background: rgba(255, 252, 244, .75); border: 1px solid var(--line); border-radius: 999px;
+    }
+    .nav-tab {
+      border: 0; border-radius: 999px; background: transparent;
+      padding: 8px 18px; color: var(--ink-soft); font-size: 14px; font-weight: 700;
+      white-space: nowrap; transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+    }
+    .nav-tab:hover { color: var(--ink); background: rgba(32, 71, 55, .07); }
+    .nav-tab[aria-current="page"] { background: var(--green); color: #fff9eb; box-shadow: 0 5px 13px rgba(32, 71, 55, .22); }
+    .service-pill {
+      display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+      color: var(--muted); font-size: 12px; font-weight: 600;
+    }
+    .service-dot { width: 7px; height: 7px; border-radius: 50%; background: #b8aa96; box-shadow: 0 0 0 4px rgba(184, 170, 150, .17); }
+    .service-pill[data-state="online"] { color: #34654c; }
+    .service-pill[data-state="online"] .service-dot { background: #3c9b6d; box-shadow: 0 0 0 4px rgba(60, 155, 109, .14); }
+    .service-pill[data-state="offline"] { color: var(--red); }
+    .service-pill[data-state="offline"] .service-dot { background: #c35746; box-shadow: 0 0 0 4px rgba(195, 87, 70, .13); }
+
+    /* ── 页面开场与通用提示 ───────────────────────────────────── */
+    main { width: min(100% - 40px, 1240px); margin: 0 auto; padding: 30px 0 48px; }
+    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin: 6px 0 26px; }
+    .hero-copy { max-width: 760px; }
+    .hero h1 {
+      margin-top: 9px; color: var(--ink);
+      font: 800 clamp(33px, 4.4vw, 55px)/1.22 var(--serif); letter-spacing: -.025em;
+    }
+    .hero h1 em { position: relative; color: var(--orange-deep); font-style: normal; white-space: nowrap; }
+    .hero h1 em::after {
+      content: ""; position: absolute; left: 1%; right: 0; bottom: 1px; height: 7px; z-index: -1;
+      border-radius: 10px; background: rgba(234, 182, 101, .45); transform: rotate(-1deg);
+    }
+    .hero-lead { margin-top: 12px; max-width: 590px; color: var(--muted); font-size: 15px; line-height: 1.9; }
+    .hero-side { flex: 0 0 auto; display: flex; align-items: center; gap: 14px; padding-bottom: 5px; }
+    .hero-seal {
+      width: 94px; height: 94px; border-radius: 50%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 1px dashed rgba(170, 60, 25, .55); color: var(--orange-deep);
+      transform: rotate(6deg); background: rgba(255, 246, 224, .54);
+      font: 700 13px/1.6 var(--serif); letter-spacing: .15em;
+    }
+    .hero-seal span:first-child { font-size: 18px; letter-spacing: .08em; }
+    .hero-side-note { color: var(--muted); font-size: 12px; line-height: 1.9; }
+    .hero-side-note strong { display: block; color: var(--ink-soft); font-weight: 700; }
+
+    .notice {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      margin-bottom: 20px; padding: 12px 16px;
+      border: 1px solid var(--line); border-radius: var(--radius-sm);
+      background: var(--surface); color: var(--ink-soft); box-shadow: var(--shadow-sm);
+      font-size: 14px;
+    }
+    .notice[data-kind="error"] { border-color: #efbdb4; background: #fff1ed; color: #792b23; }
+    .notice[data-kind="warning"] { border-color: #ead09f; background: #fff8e8; color: #765020; }
+    .notice[data-kind="success"] { border-color: #b8d8c3; background: #f1faf3; color: #235841; }
+    .notice[data-kind="info"] { border-color: #bfd5d9; background: #f2fafb; color: #294e58; }
+    .notice-text { display: flex; align-items: flex-start; gap: 10px; }
+    .notice-symbol { flex: 0 0 auto; width: 21px; height: 21px; margin-top: 1px; display: inline-grid; place-items: center; border-radius: 50%; background: currentColor; font-size: 12px; font-weight: 800; }
+    .notice-symbol span { color: #fff; }
+    .notice-retry {
+      flex: 0 0 auto; border: 1px solid currentColor; background: rgba(255, 255, 255, .5);
+      border-radius: 999px; padding: 5px 13px; font-size: 13px; font-weight: 700;
+    }
+    .notice-retry:hover { background: rgba(255, 255, 255, .88); }
+
+    /* overflow-x: clip 只裁掉装饰光晕的横向溢出，不形成滚动容器，也不影响内部吸顶布局。 */
+    .view { overflow-x: clip; animation: view-in .28s ease both; }
+    @keyframes view-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .view-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 2px 0 24px; }
+    .view-heading h1 { margin-top: 7px; font: 800 clamp(29px, 3.4vw, 43px)/1.25 var(--serif); letter-spacing: -.02em; }
+    .view-lead { margin-top: 10px; color: var(--muted); max-width: 620px; }
+    .view-heading-note { flex: 0 0 auto; padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; background: rgba(255, 250, 241, .55); }
+
+    /* ── 通用按钮、表单与面板 ─────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 43px; padding: 9px 18px; border-radius: 999px;
+      border: 1px solid transparent; font-size: 14px; font-weight: 750; line-height: 1.35;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease, border-color .16s ease, opacity .16s ease;
+    }
+    .btn:not(:disabled):hover { transform: translateY(-1px); }
+    .btn:not(:disabled):active { transform: translateY(0); }
+    .btn:disabled { opacity: .48; }
+    .btn-accent { background: var(--orange); color: #fffaf0; box-shadow: 0 10px 20px rgba(170, 60, 25, .24); }
+    .btn-accent:not(:disabled):hover { background: #e46536; box-shadow: 0 13px 25px rgba(170, 60, 25, .30); }
+    .btn-green { background: var(--green); color: #fffaf0; box-shadow: 0 10px 20px rgba(20, 51, 40, .18); }
+    .btn-green:not(:disabled):hover { background: #285642; }
+    .btn-ghost { background: rgba(255, 253, 248, .62); border-color: var(--line); color: var(--ink-soft); }
+    .btn-ghost:not(:disabled):hover { background: var(--surface-strong); border-color: var(--line-strong); color: var(--ink); }
+    .btn-quiet-danger { background: transparent; border-color: #ecc9be; color: var(--red); }
+    .btn-quiet-danger:not(:disabled):hover { background: var(--red-soft); }
+    .btn-block { width: 100%; min-height: 52px; padding: 12px 22px; font-size: 16px; }
+    .btn-small { min-height: 34px; padding: 5px 12px; font-size: 12px; }
+    .btn .btn-arrow { font-size: 19px; line-height: 1; transition: transform .16s ease; }
+    .btn:not(:disabled):hover .btn-arrow { transform: translateX(3px); }
+    .surface-card {
+      background: rgba(255, 252, 244, .86); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); padding: 26px;
+    }
+    .surface-card h2 { font: 800 26px/1.35 var(--serif); letter-spacing: -.01em; }
+    .card-heading { margin-bottom: 20px; }
+    .card-heading .kicker { margin-bottom: 3px; }
+    .form-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .form-field label, .form-field > .field-label { font-size: 13px; font-weight: 750; color: inherit; }
+    .form-field label small, .field-label small { margin-left: 5px; font-size: 11px; font-weight: 500; opacity: .68; }
+    .form-field input, .form-field select, textarea {
+      width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+      background: var(--surface-strong); color: var(--ink); padding: 10px 13px;
+      line-height: 1.5; transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    .form-field input:hover, .form-field select:hover, textarea:hover { border-color: #bda782; }
+    .form-field input:focus, .form-field select:focus, textarea:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(217, 86, 43, .14); }
+    .form-field input[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: #c75344; box-shadow: 0 0 0 3px rgba(195, 83, 66, .12); }
+    .form-error { padding: 9px 12px; border-radius: 10px; background: rgba(163, 55, 45, .15); color: #ffe5dc; font-size: 13px; line-height: 1.6; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .form-actions .btn { flex: 1 1 auto; }
+    .required { color: var(--orange); }
+    .empty-state {
+      min-height: 430px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 36px 24px; border: 1px dashed var(--line-strong);
+      border-radius: var(--radius-lg); background: rgba(255, 250, 241, .52);
+    }
+    .empty-state.compact { min-height: 240px; }
+    .empty-art { width: 128px; height: 112px; margin-bottom: 12px; color: var(--orange); opacity: .9; }
+    .empty-state h3 { font: 700 24px/1.4 var(--serif); color: var(--ink); }
+    .empty-state p { max-width: 410px; margin-top: 7px; color: var(--muted); font-size: 14px; }
+
+    /* ── 午饭推荐：左侧条件 ───────────────────────────────────── */
+    .meal-layout { display: grid; grid-template-columns: 378px minmax(0, 1fr); gap: 26px; align-items: start; }
+    .preference-panel {
+      position: sticky; top: 98px; overflow: hidden; isolation: isolate;
+      padding: 28px 27px 27px; border-radius: var(--radius-xl);
+      color: #fff8e8; background: linear-gradient(145deg, #244e3d 0%, #1d4235 48%, #153328 100%);
+      box-shadow: 0 26px 50px rgba(26, 57, 45, .20);
+    }
+    .preference-panel::before {
+      content: ""; position: absolute; z-index: -1; width: 250px; height: 250px; right: -110px; top: -125px;
+      border-radius: 50%; background: radial-gradient(circle at 35% 60%, rgba(255, 191, 110, .35), rgba(234, 182, 101, .04) 67%);
+    }
+    .preference-panel::after {
+      content: ""; position: absolute; z-index: -1; left: -70px; bottom: -95px; width: 210px; height: 210px;
+      border-radius: 50%; border: 1px solid rgba(255, 243, 214, .13);
+      box-shadow: 0 0 0 24px rgba(255, 243, 214, .035), 0 0 0 48px rgba(255, 243, 214, .025);
+    }
+    .preference-panel .kicker { color: var(--gold); }
+    .preference-panel h2 { margin-top: 7px; font: 700 31px/1.35 var(--serif); letter-spacing: -.01em; color: #fff9e9; }
+    .panel-lead { margin: 6px 0 21px; color: rgba(255, 246, 227, .68); font-size: 13px; line-height: 1.75; }
+    .preference-panel form { display: flex; flex-direction: column; gap: 17px; }
+    .preference-panel .form-field label, .preference-panel .field-label { color: rgba(255, 250, 238, .9); }
+    .preference-panel .form-field input, .preference-panel .form-field select {
+      border-color: rgba(255, 248, 227, .21); background-color: rgba(255, 250, 236, .095); color: #fffaf0;
+    }
+    .preference-panel .form-field select { appearance: none; -webkit-appearance: none; padding-right: 34px; background-image: linear-gradient(45deg, transparent 50%, rgba(255, 249, 232, .8) 50%), linear-gradient(135deg, rgba(255, 249, 232, .8) 50%, transparent 50%); background-position: calc(100% - 17px) 51%, calc(100% - 12px) 51%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+    .preference-panel .form-field select option { color: var(--ink); background: var(--surface); }
+    .preference-panel .form-field input::placeholder { color: rgba(255, 246, 227, .36); }
+    .preference-panel .form-field input:hover, .preference-panel .form-field select:hover { border-color: rgba(255, 248, 227, .43); }
+    .preference-panel .form-field input:focus, .preference-panel .form-field select:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(234, 182, 101, .18); }
+    .budget-field { margin-bottom: 1px; }
+    .budget-control { display: flex; align-items: center; gap: 7px; padding: 8px 15px 8px 17px; border: 1px solid rgba(255, 248, 227, .27); border-radius: 16px; background: rgba(255, 250, 236, .095); transition: border-color .16s ease, box-shadow .16s ease; }
+    .budget-control:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(234, 182, 101, .18); }
+    .budget-control > span { color: var(--gold); font: 600 24px/1 var(--serif); }
+    .budget-control input { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: #fff9e8 !important; font: 700 42px/1.22 var(--serif); letter-spacing: -.01em; min-height: 54px; caret-color: var(--gold); }
+    .budget-control input[aria-invalid="true"] { box-shadow: none !important; }
+    .budget-control.is-invalid { border-color: #ff9c87; box-shadow: 0 0 0 3px rgba(255, 149, 128, .15); }
+    .budget-control .unit { margin-left: auto; align-self: flex-end; padding-bottom: 7px; color: rgba(255, 246, 227, .56); font-size: 12px; font-weight: 600; }
+    .field-hint { color: rgba(255, 246, 227, .55); font-size: 11.5px; line-height: 1.6; }
+    .condition-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .input-affix { position: relative; }
+    .input-affix input { padding-right: 37px !important; }
+    .input-affix > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: rgba(255, 246, 227, .55); font-size: 12px; pointer-events: none; }
+    .feelings-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .feelings-fieldset legend { padding: 0; margin-bottom: 8px; color: rgba(255, 250, 238, .9); font-size: 13px; font-weight: 750; }
+    .feelings-fieldset legend small { margin-left: 5px; font-size: 11px; font-weight: 500; opacity: .62; }
+    .feeling-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .feeling-chip { position: relative; display: inline-flex; cursor: pointer; }
+    .feeling-chip input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .feeling-chip span { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 11px; border: 1px solid rgba(255, 246, 226, .19); border-radius: 999px; color: rgba(255, 248, 231, .77); background: rgba(255, 250, 236, .045); font-size: 12px; line-height: 1.3; transition: background .15s ease, color .15s ease, border-color .15s ease; }
+    .feeling-chip:hover span { border-color: rgba(255, 246, 226, .42); color: #fffaf0; }
+    .feeling-chip input:checked + span { background: var(--gold); border-color: var(--gold); color: #3a2a12; font-weight: 750; }
+    .feeling-chip input:focus-visible + span { outline: 3px solid #fff4d2; outline-offset: 2px; }
+    .preference-panel .form-error { background: rgba(122, 24, 11, .32); border: 1px solid rgba(255, 168, 142, .23); color: #ffe0d3; }
+    .preference-panel .btn-accent { background: #f1b25b; color: #33230f; box-shadow: 0 10px 24px rgba(0, 0, 0, .22); }
+    .preference-panel .btn-accent:not(:disabled):hover { background: #f7c274; }
+    .form-note { margin-top: -3px; text-align: center; color: rgba(255, 246, 227, .48); font-size: 11px; }
+
+    /* ── 午饭推荐：右侧结果与卡片 ─────────────────────────────── */
+    .results-panel { min-width: 0; }
+    .results-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 4px 2px 13px; }
+    .results-heading h2 { margin-top: 4px; font: 800 32px/1.3 var(--serif); letter-spacing: -.015em; }
+    .results-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+    .result-meta { min-height: 24px; margin: 0 2px 12px; color: var(--muted); font-size: 12px; }
+    .results-list { display: flex; flex-direction: column; gap: 16px; }
+    .dish-card {
+      position: relative; overflow: hidden; padding: 23px 24px 21px;
+      border: 1px solid var(--line); border-radius: var(--radius-lg);
+      background: rgba(255, 252, 245, .82); box-shadow: var(--shadow-sm);
+      animation: card-rise .34s cubic-bezier(.2, .7, .3, 1) both;
+    }
+    .dish-card:nth-child(2) { animation-delay: .05s; }
+    .dish-card:nth-child(3) { animation-delay: .10s; }
+    @keyframes card-rise { from { opacity: 0; transform: translateY(11px); } to { opacity: 1; transform: none; } }
+    .dish-card.is-primary { border-color: rgba(212, 144, 75, .53); background: linear-gradient(130deg, #fffdf6 0%, #fff8e8 58%, #fff0da 100%); box-shadow: 0 19px 40px rgba(103, 67, 25, .11); }
+    .dish-card.is-primary::before { content: ""; position: absolute; left: 0; top: 25px; bottom: 25px; width: 4px; border-radius: 0 4px 4px 0; background: var(--orange); }
+    .dish-card.is-primary::after { content: ""; position: absolute; right: -45px; top: -58px; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(234, 182, 101, .22), transparent 68%); pointer-events: none; }
+    .dish-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 11px; }
+    .dish-rank-group { display: flex; align-items: center; gap: 9px; }
+    .rank-label { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 3px 11px; border-radius: 999px; background: var(--green-soft); color: #275c45; font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+    .is-primary .rank-label { background: var(--orange); color: #fffaf0; }
+    .rank-number { color: var(--muted); font: 600 12px/1 var(--serif); letter-spacing: .08em; }
+    .dish-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .tag-soft { display: inline-flex; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 253, 247, .5); color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .dish-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .dish-title { min-width: 0; font: 800 clamp(23px, 2.4vw, 30px)/1.35 var(--serif); letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; }
+    .dish-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .dish-sub .dot { width: 3px; height: 3px; border-radius: 50%; background: #b1a594; }
+    .dish-price { flex: 0 0 auto; display: flex; align-items: baseline; gap: 3px; color: var(--orange-deep); white-space: nowrap; line-height: 1; }
+    .dish-price .currency { font: 600 18px/1 var(--serif); }
+    .dish-price strong { font: 800 33px/1 var(--serif); letter-spacing: -.02em; }
+    .dish-price .price-unit { margin-left: 1px; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .dish-scoreline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 13px; margin-top: 15px; }
+    .match-badge { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 6px; border-radius: 999px; background: var(--green); color: #fff9e8; }
+    .match-dial { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 auto; background: conic-gradient(var(--gold) calc(var(--match, 0) * 1%), rgba(255, 249, 232, .18) 0); position: relative; }
+    .match-dial::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--green); }
+    .match-dial strong { position: relative; z-index: 1; font: 700 10px/1 var(--sans); color: #fff7df; }
+    .match-badge .match-caption { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+    .match-badge .match-caption span { font-size: 11px; color: rgba(255, 249, 232, .7); }
+    .match-badge .match-caption b { font: 700 19px/1 var(--serif); color: #fff9e8; }
+    .score-total { display: inline-flex; align-items: baseline; gap: 4px; color: var(--ink-soft); font-size: 12px; }
+    .score-total b { color: var(--ink); font: 700 20px/1 var(--serif); }
+    .budget-flag { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .budget-flag.within { color: #2f6d51; background: var(--green-soft); }
+    .budget-flag.over { color: var(--red); background: var(--red-soft); }
+    .parts-panel { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 13px; padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255, 252, 245, .52); }
+    .part-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 0 6px; border-right: 1px solid rgba(213, 196, 169, .54); }
+    .part-item:last-child { border-right: 0; }
+    .part-item span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .part-item strong { color: var(--ink); font: 700 17px/1.3 var(--serif); font-variant-numeric: tabular-nums; }
+    .part-item.is-negative strong { color: var(--red); }
+    .part-item.is-history strong { color: var(--orange-deep); }
+    .reasons-box { margin-top: 13px; padding-left: 13px; border-left: 2px solid var(--gold); }
+    .reasons-box h4 { margin-bottom: 3px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; }
+    .reasons-box li { position: relative; padding-left: 13px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.75; }
+    .reasons-box li::before { content: ""; position: absolute; left: 0; top: .73em; width: 4px; height: 4px; border-radius: 50%; background: var(--orange); opacity: .7; }
+    .place-hint { display: inline-flex; align-items: center; gap: 5px; margin-top: 9px; padding: 3px 9px; border-radius: 8px; background: rgba(225, 238, 229, .88); color: #2c624b; font-size: 12px; font-weight: 600; }
+    .dish-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(213, 196, 169, .57); }
+    .feedback-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .feedback-btn { min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(255, 253, 247, .72); color: var(--ink-soft); font-size: 12.5px; font-weight: 650; transition: background .15s ease, border-color .15s ease, color .15s ease; }
+    .feedback-btn:not(:disabled):hover { background: #fffdf7; border-color: var(--orange); color: var(--orange-deep); }
+    .feedback-btn:disabled { opacity: .52; }
+    .feedback-btn[data-action="dislike"]:not(:disabled):hover { border-color: #c7907d; color: #864837; }
+    .dish-actions-note { color: var(--muted); font-size: 11px; }
+
+    /* ── 我的口味摘要 ─────────────────────────────────────────── */
+    .taste-profile { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 24px; padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: rgba(255, 251, 242, .74); box-shadow: var(--shadow-sm); }
+    .profile-heading { display: flex; align-items: center; gap: 11px; flex: 0 0 auto; }
+    .profile-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--orange-soft); color: var(--orange-deep); font-size: 17px; }
+    .profile-heading h2 { font: 800 23px/1.25 var(--serif); }
+    .profile-count { display: flex; align-items: baseline; gap: 5px; padding: 2px 20px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); min-height: 45px; align-content: center; }
+    .profile-count strong { color: var(--orange-deep); font: 800 32px/1.3 var(--serif); font-variant-numeric: tabular-nums; }
+    .profile-count span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .profile-details { flex: 1 1 300px; display: flex; flex-wrap: wrap; gap: 10px 24px; min-width: 0; }
+    .profile-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+    .profile-label { margin-right: 2px; color: var(--muted); font-size: 11.5px; font-weight: 650; white-space: nowrap; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 24px; align-items: center; }
+    .chip { display: inline-flex; align-items: center; min-height: 25px; padding: 2px 10px; border-radius: 999px; background: var(--green-soft); color: #295e48; font-size: 12px; font-weight: 650; line-height: 1.5; }
+    .chip.category { background: #f7e8cd; color: #765121; }
+    .muted-dash { color: #b0a38e; font-size: 12px; }
+    .profile-clear { flex: 0 0 auto; margin-left: auto; }
+    .storage-note { flex: 1 0 100%; margin-top: -7px; padding-top: 10px; border-top: 1px dashed var(--line); color: #886529; font-size: 12px; }
+
+    /* ── 店铺簿 ───────────────────────────────────────────────── */
+    .places-layout { display: grid; grid-template-columns: minmax(320px, 390px) minmax(0, 1fr); gap: 26px; align-items: start; }
+    .place-editor { position: sticky; top: 98px; }
+    .place-editor .surface-card { padding: 25px; }
+    .place-editor form { display: flex; flex-direction: column; gap: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .place-hints { color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .place-hints strong { color: var(--ink-soft); }
+    #place-form-error { color: #7e2c24; background: #feeae4; }
+    .places-list-panel { min-width: 0; }
+    .list-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 5px 2px 14px; }
+    .list-heading h2 { margin-top: 4px; font: 800 28px/1.3 var(--serif); }
+    .count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; margin-left: 5px; padding: 0 8px; border-radius: 999px; background: var(--orange-soft); color: var(--orange-deep); font: 700 12px/1 var(--sans); vertical-align: middle; }
+    .places-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 15px; }
+    .place-card { display: flex; flex-direction: column; min-height: 195px; padding: 20px 20px 17px; border: 1px solid var(--line); border-radius: var(--radius-md); background: rgba(255, 252, 245, .82); box-shadow: var(--shadow-sm); }
+    .place-card.is-editing { border-color: var(--orange); box-shadow: 0 0 0 3px rgba(217, 86, 43, .10), var(--shadow-sm); }
+    .place-card-top { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+    .place-version { color: #998b78; font-size: 11px; white-space: nowrap; }
+    .place-card h3 { margin-top: 10px; font: 800 23px/1.35 var(--serif); overflow-wrap: anywhere; }
+    .place-address { min-height: 24px; margin-top: 4px; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+    .place-card-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 13px; }
+    .place-price { color: var(--orange-deep); font: 700 20px/1.3 var(--serif); white-space: nowrap; }
+    .place-price small { margin-left: 3px; color: var(--muted); font: 500 11px/1 var(--sans); }
+    .place-price.unknown { color: var(--muted); font: 500 13px/1.4 var(--sans); }
+    .place-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .place-actions .btn { min-height: 32px; padding: 4px 12px; font-size: 12px; }
+    .list-state { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 180px; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); background: rgba(255, 250, 241, .45); font-size: 14px; }
+    .spinner { display: inline-block; width: 17px; height: 17px; border: 2px solid rgba(117, 111, 98, .25); border-top-color: var(--orange); border-radius: 50%; animation: spin .7s linear infinite; flex: 0 0 auto; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .conflict-panel { margin-bottom: 18px; padding: 15px; border: 1px solid #e3b28c; border-radius: var(--radius-md); background: #fff2dc; color: #633d21; }
+    .conflict-title { display: flex; align-items: flex-start; gap: 9px; }
+    .conflict-title > span { flex: 0 0 auto; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: #c66d35; color: #fff9ed; font-size: 12px; font-weight: 800; }
+    .conflict-title strong { font-size: 13.5px; }
+    .conflict-title p { margin-top: 2px; font-size: 12px; line-height: 1.7; }
+    .conflict-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; }
+    .conflict-card { min-width: 0; padding: 9px 10px; border-radius: 11px; background: rgba(255, 253, 246, .65); }
+    .conflict-card.latest { background: rgba(225, 243, 230, .68); }
+    .conflict-card h4 { margin-bottom: 5px; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .03em; }
+    .conflict-card dl { display: grid; gap: 2px; font-size: 11.5px; line-height: 1.55; overflow-wrap: anywhere; }
+    .conflict-card dl > div { display: grid; grid-template-columns: 33px minmax(0, 1fr); gap: 4px; }
+    .conflict-card dt { color: var(--muted); }
+    .conflict-card dd { color: var(--ink); }
+    .conflict-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+    .conflict-actions .btn { min-height: 32px; padding: 4px 10px; font-size: 11.5px; }
+    .conflict-actions .btn-ghost { background: rgba(255, 253, 247, .6); }
+
+    /* ── 批量导入 ─────────────────────────────────────────────── */
+    .import-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    .import-editor { display: flex; flex-direction: column; gap: 12px; }
+    .import-editor .card-heading { margin-bottom: 0; }
+    .import-intro { color: var(--muted); font-size: 13px; margin-top: -4px; }
+    .import-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .file-button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 13px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-strong); color: var(--ink-soft); font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+    .file-button:hover { border-color: var(--orange); color: var(--orange-deep); }
+    .file-button:focus-within { outline: 3px solid #ed9a4e; outline-offset: 3px; }
+    .import-toolbar .btn-ghost { min-height: 36px; padding: 6px 13px; font-size: 12.5px; }
+    .file-name { flex: 1 1 90px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11.5px; }
+    #import-text { min-height: 265px; resize: vertical; padding: 14px 15px; background: #fffdf8; color: var(--ink); font: 13px/1.85 "Cascadia Mono", "SFMono-Regular", Consolas, "Microsoft YaHei UI", monospace; tab-size: 2; }
+    #import-text:disabled { opacity: .68; background: #f4eee2; }
+    .textarea-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: -5px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .textarea-foot .char-count { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #import-message { color: var(--ink-soft); font-size: 12.5px; line-height: 1.65; }
+    #import-message[data-kind="error"] { color: var(--red); }
+    #import-message[data-kind="success"] { color: #275e45; }
+    .import-editor .form-actions { margin-top: 2px; }
+    .import-review { min-width: 0; }
+    .import-placeholder { min-height: 400px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border-style: dashed; box-shadow: none; background: rgba(255, 250, 241, .44); }
+    .placeholder-art { width: 86px; height: 86px; display: grid; place-items: center; margin-bottom: 10px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--orange); font: 700 35px/1 var(--serif); background: rgba(255, 245, 225, .62); transform: rotate(-4deg); }
+    .import-placeholder h2 { font-size: 25px; }
+    .import-placeholder p { max-width: 330px; margin-top: 7px; color: var(--muted); font-size: 13px; }
+    .import-review .surface-card { padding: 24px; }
+    .review-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .review-heading h2 { font-size: 25px; }
+    .review-heading p { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; background: var(--green-soft); color: #2b624b; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .metric { min-width: 0; padding: 10px 9px 9px; border: 1px solid var(--line); border-radius: 13px; background: rgba(255, 253, 248, .68); }
+    .metric span { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.5; }
+    .metric strong { display: block; margin-top: 1px; color: var(--ink); font: 700 23px/1.2 var(--serif); font-variant-numeric: tabular-nums; }
+    .metric.highlight strong { color: var(--orange-deep); }
+    .metric.error strong { color: var(--red); }
+    .preview-table-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 13px; background: rgba(255, 253, 248, .68); }
+    .preview-table { width: 100%; min-width: 455px; border-collapse: collapse; font-size: 12px; line-height: 1.6; }
+    .preview-table th { position: sticky; top: 0; z-index: 1; padding: 8px 10px; background: #f8efdf; color: var(--muted); font-size: 10.5px; font-weight: 700; text-align: left; white-space: nowrap; }
+    .preview-table td { padding: 8px 10px; border-top: 1px solid rgba(229, 216, 196, .68); color: var(--ink-soft); vertical-align: top; overflow-wrap: anywhere; }
+    .preview-table th:first-child, .preview-table td:first-child { width: 51px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .preview-table td.num { white-space: nowrap; }
+    .preview-table .blank-cell { color: #a89b88; }
+    .error-block { margin-top: 14px; padding: 12px 13px; border: 1px solid #efc5b9; border-radius: 13px; background: #fff4ef; color: #7d3228; }
+    .error-block h3 { margin-bottom: 5px; font-size: 12.5px; font-weight: 750; }
+    .error-block li { position: relative; padding-left: 12px; margin-top: 2px; font-size: 12px; line-height: 1.7; }
+    .error-block li::before { content: ""; position: absolute; left: 0; top: .72em; width: 4px; height: 4px; border-radius: 50%; background: #c15d4b; }
+    .import-confirm-bar { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 16px; padding-top: 15px; border-top: 1px dashed var(--line-strong); }
+    .import-confirm-bar p { color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .import-confirm-bar .btn { flex: 0 0 auto; min-height: 42px; padding: 8px 19px; }
+    .report-card { border-color: #b8d8c3; background: linear-gradient(140deg, #f9fff9, #f2faf3); }
+    .report-card .pill { background: #d4eedb; color: #235d42; }
+    .report-note { margin-top: 12px; color: #4c6d5d; font-size: 12px; line-height: 1.75; }
+
+    footer { width: min(100% - 40px, 1240px); margin: 0 auto; padding: 0 0 30px; text-align: center; color: var(--muted); font-size: 12px; }
+    footer .footer-mark { color: var(--orange-deep); margin: 0 7px; }
+
+    /* ── 响应式：窄屏时内容自然换行，不依赖悬停 ───────────────── */
+    @media (max-width: 1050px) {
+      .header-inner { padding: 11px 0; flex-wrap: wrap; row-gap: 9px; }
+      .header-right { flex: 1 1 auto; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; }
+      .hero-side { display: none; }
+      .meal-layout { grid-template-columns: 340px minmax(0, 1fr); gap: 20px; }
+      .preference-panel { padding: 25px 22px; }
+      .dish-card { padding: 21px 20px 19px; }
+      .import-layout { gap: 18px; }
+    }
+    @media (max-width: 860px) {
+      main { padding-top: 23px; }
+      .meal-layout, .places-layout, .import-layout { grid-template-columns: minmax(0, 1fr); }
+      .preference-panel, .place-editor { position: static; }
+      .preference-panel { padding: 27px; }
+      .preference-panel form { display: grid; grid-template-columns: 1fr 1fr; column-gap: 17px; align-items: start; }
+      .preference-panel .budget-field, .preference-panel .feelings-fieldset, .preference-panel .form-error, .preference-panel .btn-block, .preference-panel .form-note { grid-column: 1 / -1; }
+      .preference-panel .condition-row { grid-column: 1 / -1; }
+      .results-heading { margin-top: 0; }
+      .view-heading { align-items: flex-start; flex-direction: column; gap: 10px; }
+      .view-heading-note { display: none; }
+      .import-placeholder { min-height: 220px; }
+      .taste-profile { margin-top: 20px; }
+    }
+    @media (max-width: 650px) {
+      .header-inner, main, footer { width: min(100% - 28px, 1240px); }
+      .site-header { position: relative; }
+      .header-inner { min-height: 0; gap: 10px; padding: 12px 0; }
+      .brand-word strong { font-size: 23px; }
+      .header-right { flex: 1 1 100%; justify-content: space-between; }
+      .primary-nav { overflow-x: auto; max-width: 100%; }
+      .nav-tab { padding: 7px 13px; font-size: 13px; }
+      .service-pill { font-size: 11px; }
+      .hero { margin-bottom: 21px; }
+      .hero h1 { font-size: clamp(31px, 9.3vw, 43px); line-height: 1.28; }
+      .hero-lead { font-size: 14px; line-height: 1.8; }
+      .notice { align-items: flex-start; flex-direction: column; gap: 9px; padding: 11px 13px; }
+      .preference-panel { border-radius: var(--radius-lg); padding: 24px 20px 22px; }
+      .preference-panel h2 { font-size: 28px; }
+      .preference-panel form { display: flex; }
+      .dish-card { border-radius: var(--radius-md); padding: 18px 17px 17px; }
+      .dish-card.is-primary::before { top: 18px; bottom: 18px; }
+      .dish-main { gap: 10px; }
+      .dish-title { font-size: 24px; }
+      .dish-price strong { font-size: 29px; }
+      .dish-price .currency { font-size: 16px; }
+      .parts-panel { padding: 10px 4px; }
+      .part-item { padding: 0 4px; align-items: center; }
+      .part-item span { font-size: 10px; }
+      .part-item strong { font-size: 16px; }
+      .budget-flag { margin-left: 0; }
+      .dish-actions { align-items: flex-start; flex-direction: column; }
+      .dish-actions-note { font-size: 11px; }
+      .taste-profile { padding: 18px; gap: 14px 18px; border-radius: var(--radius-md); }
+      .profile-count { padding: 2px 15px; }
+      .profile-heading h2 { font-size: 21px; }
+      .profile-clear { margin-left: 0; }
+      .profile-details { flex-basis: 100%; }
+      .surface-card { padding: 21px 19px; border-radius: var(--radius-md); }
+      .card-heading h2 { font-size: 24px; }
+      .form-row { gap: 10px; }
+      .conflict-columns { grid-template-columns: 1fr; }
+      .places-list { grid-template-columns: minmax(0, 1fr); }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .import-confirm-bar { align-items: stretch; flex-direction: column; }
+      .import-confirm-bar .btn { width: 100%; }
+      .textarea-foot { flex-direction: column; gap: 1px; }
+      .view-heading h1 { font-size: 31px; }
+      .results-heading h2 { font-size: 29px; }
+      .results-heading { align-items: center; }
+    }
+    @media (max-width: 380px) {
+      .brand-word small { letter-spacing: .19em; }
+      .header-right { gap: 8px; }
+      .condition-row, .form-row { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 30px; }
+      .header-inner { padding-bottom: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="brand" type="button" data-view-target="meal" aria-label="食光 TasteTime，回到午饭推荐">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-word"><strong>食光</strong><small>TASTE TIME</small></span>
+      </button>
+      <div class="header-right">
+        <nav class="primary-nav" aria-label="主要功能">
+          <button class="nav-tab" type="button" data-view-target="meal" aria-current="page">午饭推荐</button>
+          <button class="nav-tab" type="button" data-view-target="places">店铺簿</button>
+          <button class="nav-tab" type="button" data-view-target="import">批量导入</button>
+        </nav>
+        <div class="service-pill" id="service-state" data-state="checking" role="status" aria-live="polite" title="本机 Java 服务连接状态">
+          <span class="service-dot" aria-hidden="true"></span>
+          <span id="service-label">正在连接本机服务</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">好好吃饭 · 从一顿午饭开始</p>
+        <h1 id="hero-title">今天这一餐，<br><em>合心意</em>，也不超预算。</h1>
+        <p class="hero-lead">告诉食光你有多少午餐预算、今天是什么天气、此刻是什么心情。它会从五道菜里挑出最合适的几道，把价格、出餐时间和理由都讲清楚。</p>
+      </div>
+      <div class="hero-side" aria-hidden="true">
+        <div class="hero-side-note"><strong>本机午餐小助手</strong>预算优先 · 口味可记<br>换批不重样 · 店铺可保存</div>
+        <div class="hero-seal"><span>食光</span><span>好好吃饭</span></div>
+      </div>
+    </section>
+
+    <div class="notice" id="notice" data-kind="info" role="status" aria-live="polite" hidden>
+      <div class="notice-text"><span class="notice-symbol" aria-hidden="true"><span id="notice-symbol">i</span></span><span id="notice-message"></span></div>
+      <button class="notice-retry" id="notice-retry" type="button" hidden>重试</button>
+    </div>
+
+    <!-- ── 视图一：午饭推荐 ─────────────────────────────────── -->
+    <section class="view" id="view-meal" data-view-panel="meal" aria-label="午饭推荐">
+      <div class="meal-layout">
+        <aside class="preference-panel" aria-labelledby="prefs-title">
+          <p class="kicker">01 · 你的午餐条件</p>
+          <h2 id="prefs-title">先定一个小预算。</h2>
+          <p class="panel-lead">不用想得太复杂，选中出现的感觉就好。其余的交给我来搭配。</p>
+
+          <form id="meal-form" novalidate>
+            <div class="form-field budget-field">
+              <label for="budget">午餐预算</label>
+              <div class="budget-control" id="budget-control">
+                <span aria-hidden="true">¥</span>
+                <input id="budget" name="budget" type="text" inputmode="numeric" autocomplete="off" placeholder="15" aria-describedby="budget-hint" aria-required="true">
+                <span class="unit">元 / 整数</span>
+              </div>
+              <p class="field-hint" id="budget-hint">可填 8 至 60 元，例如 15 元。</p>
+            </div>
+
+            <div class="condition-row">
+              <div class="form-field">
+                <label for="temp">今天气温</label>
+                <div class="input-affix">
+                  <input id="temp" name="temp" type="text" inputmode="numeric" autocomplete="off" value="22" aria-describedby="temp-hint">
+                  <span aria-hidden="true">℃</span>
+                </div>
+                <p class="field-hint" id="temp-hint">−5 至 40 ℃</p>
+              </div>
+              <div class="form-field">
+                <label for="weather">天气</label>
+                <select id="weather" name="weather">
+                  <option value="clear">晴天 · 明朗</option>
+                  <option value="cloudy" selected>多云 · 平常</option>
+                  <option value="rain">雨天 · 想喝热的</option>
+                  <option value="snow">雪天 · 冷飕飕</option>
+                </select>
+                <p class="field-hint">雨雪天会多想热汤</p>
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label for="mood">此刻的心情 <small>单选</small></label>
+              <select id="mood" name="mood">
+                <option value="calm" selected>平静</option>
+                <option value="happy">开心</option>
+                <option value="tired">疲惫</option>
+                <option value="anxious">焦虑</option>
+                <option value="low">低落</option>
+                <option value="excited">兴奋</option>
+              </select>
+            </div>
+
+            <fieldset class="feelings-fieldset">
+              <legend>今天更想要 <small>可多选，也可以不选</small></legend>
+              <div class="feeling-grid">
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="warm" data-feeling><span>暖胃</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="spicy" data-feeling><span>吃辣</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="light" data-feeling><span>清淡</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="fresh" data-feeling><span>解腻</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="treat" data-feeling><span>犒劳</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="save" data-feeling><span>省钱</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="fast" data-feeling><span>赶时间</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="meat" data-feeling><span>吃肉</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="veg" data-feeling><span>吃菜</span></label>
+                <label class="feeling-chip"><input type="checkbox" name="feelings" value="sweet" data-feeling><span>甜口</span></label>
+              </div>
+            </fieldset>
+
+            <p class="form-error" id="meal-form-error" role="alert" hidden></p>
+            <button class="btn btn-accent btn-block" id="recommend-btn" type="submit">
+              <span id="recommend-label">推荐</span><span class="btn-arrow" aria-hidden="true">→</span>
+            </button>
+            <p class="form-note">预算内优先 · 最多三道 · 超支会明确标出</p>
+          </form>
+        </aside>
+
+        <section class="results-panel" aria-labelledby="results-title">
+          <header class="results-heading">
+            <div>
+              <p class="kicker">02 · 为你挑选的午饭</p>
+              <h2 id="results-title">今天的推荐</h2>
+            </div>
+            <div class="results-actions">
+              <button class="btn btn-ghost btn-small" id="change-batch-btn" type="button" disabled title="优先展示本轮还没看过的菜">
+                <span aria-hidden="true">↻</span><span id="change-batch-label">换一批</span>
+              </button>
+            </div>
+          </header>
+          <p class="result-meta" id="result-meta" role="status" aria-live="polite">填好左边的条件，第一份推荐就会出现在这里。</p>
+          <div class="results-list" id="results" aria-live="polite"></div>
+
+          <div class="empty-state" id="empty-state">
+            <svg class="empty-art" viewBox="0 0 128 112" fill="none" aria-hidden="true">
+              <path d="M45 29c-7-9 6-12 0-22M64 25c-7-9 6-12 0-22M83 29c-7-9 6-12 0-22" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity=".52"/>
+              <path d="M16 50h96c0 28-19 45-48 45S16 78 16 50Z" fill="#fff7e4" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+              <path d="M36 78c9 9 21 12 31 12 13 0 24-4 31-11" stroke="#eab665" stroke-width="4" stroke-linecap="round"/>
+              <path d="M106 50h8M14 50h8" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity=".52"/>
+              <path d="M54 38c3-3 4-3 7 0s4 3 7 0" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".45"/>
+            </svg>
+            <h3 id="empty-title">今天想吃什么？</h3>
+            <p id="empty-text">填好预算、天气和心情，点一下「推荐」。没想好也没关系，先填 15 元试试看。</p>
+          </div>
+        </section>
+      </div>
+
+      <section class="taste-profile" aria-labelledby="taste-title">
+        <div class="profile-heading">
+          <span class="profile-mark" aria-hidden="true">♥</span>
+          <div><p class="kicker">味觉记忆</p><h2 id="taste-title">我的口味</h2></div>
+        </div>
+        <div class="profile-count"><strong id="summary-count">0</strong><span>次喜欢</span></div>
+        <div class="profile-details">
+          <div class="profile-group"><span class="profile-label">常点标签</span><div class="chips" id="summary-tags"><span class="muted-dash">还没有</span></div></div>
+          <div class="profile-group"><span class="profile-label">喜欢的品类</span><div class="chips" id="summary-categories"><span class="muted-dash">还没有</span></div></div>
+        </div>
+        <button class="btn btn-quiet-danger btn-small profile-clear" id="clear-history-btn" type="button" disabled>清空记录</button>
+        <p class="storage-note" id="storage-note" role="status" hidden></p>
+      </section>
+    </section>
+
+    <!-- ── 视图二：店铺簿 ─────────────────────────────────────── -->
+    <section class="view" id="view-places" data-view-panel="places" aria-label="店铺簿" hidden>
+      <div class="view-heading">
+        <div>
+          <p class="kicker">常去的味道 · 值得记住</p>
+          <h1>把喜欢的小店，记进店铺簿。</h1>
+          <p class="view-lead">保存这家电脑上的常去店铺。以后推荐到同一品类的菜时，会顺便告诉你可以在哪里吃到它。</p>
+        </div>
+        <span class="view-heading-note">保存在本机 H2 数据库</span>
+      </div>
+
+      <div class="places-layout">
+        <aside class="place-editor">
+          <section class="surface-card" aria-labelledby="place-form-title">
+            <div class="card-heading">
+              <p class="kicker">手填一家店</p>
+              <h2 id="place-form-title">新增店铺</h2>
+            </div>
+
+            <div class="conflict-panel" id="place-conflict" role="alert" hidden>
+              <div class="conflict-title"><span aria-hidden="true">!</span><div><strong>保存前，请先对照最新资料</strong><p id="place-conflict-text"></p></div></div>
+              <div class="conflict-columns">
+                <div class="conflict-card"><h4>你的草稿（没有被覆盖）</h4><dl id="conflict-draft"></dl></div>
+                <div class="conflict-card latest"><h4>服务器里的最新内容</h4><dl id="conflict-latest"></dl></div>
+              </div>
+              <div class="conflict-actions">
+                <button class="btn btn-accent" id="conflict-accept-latest" type="button">采用最新资料继续编辑</button>
+                <button class="btn btn-green" id="conflict-keep-draft" type="button">我已核对，保留我的修改</button>
+                <button class="btn btn-ghost" id="conflict-reload" type="button">重新读取最新资料</button>
+              </div>
+            </div>
+
+            <form id="place-form" novalidate>
+              <div class="form-field">
+                <label for="place-name">店名 <span class="required" aria-hidden="true">*</span></label>
+                <input id="place-name" name="name" type="text" maxlength="80" autocomplete="off" placeholder="例如：东门面铺" aria-required="true">
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label for="place-category">品类</label>
+                  <input id="place-category" name="category" type="text" maxlength="16" autocomplete="off" placeholder="如 面食" list="place-category-options">
+                  <datalist id="place-category-options"><option value="面食"></option><option value="盖饭"></option><option value="轻食"></option><option value="早餐"></option><option value="其他"></option></datalist>
+                </div>
+                <div class="form-field">
+                  <label for="place-price">人均（元）</label>
+                  <input id="place-price" name="price" type="text" inputmode="numeric" autocomplete="off" placeholder="留空 = 未知">
+                </div>
+              </div>
+              <div class="form-field">
+                <label for="place-address">地址</label>
+                <input id="place-address" name="address" type="text" maxlength="80" autocomplete="off" placeholder="例如：东街 18 号（可不填）">
+              </div>
+              <p class="place-hints"><strong>店名必填。</strong>地址留空也可以；人均可填 <strong>0 至 500 元的整数</strong>，留空表示暂时不知道，填 0 则会保留为零元。</p>
+              <p class="form-error" id="place-form-error" role="alert" hidden></p>
+              <div class="form-actions">
+                <button class="btn btn-green btn-block" id="place-save-btn" type="submit">保存店铺</button>
+                <button class="btn btn-ghost" id="place-cancel-btn" type="button">重置表单</button>
+              </div>
+            </form>
+          </section>
+        </aside>
+
+        <section class="places-list-panel" aria-labelledby="places-list-title">
+          <header class="list-heading">
+            <div><p class="kicker">这台电脑记得的味道</p><h2 id="places-list-title">已保存的店铺 <span class="count-badge" id="places-count">0</span></h2></div>
+            <button class="btn btn-ghost btn-small" id="places-refresh-btn" type="button"><span aria-hidden="true">↻</span> 刷新列表</button>
+          </header>
+          <div class="list-state" id="places-loading" role="status" hidden><span class="spinner" aria-hidden="true"></span>正在翻开店铺簿…</div>
+          <div class="empty-state compact" id="places-empty" hidden>
+            <svg class="empty-art" style="width:88px;height:80px" viewBox="0 0 90 80" fill="none" aria-hidden="true"><path d="M10 34 45 10l35 24v33H10V34Z" fill="#fff7e4" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><path d="M28 67V45h25v22M64 47h10M64 56h10" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M35 8h20l-4 9H39l-4-9Z" fill="#eab665" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/></svg>
+            <h3>店铺簿还是空的</h3>
+            <p>在左边写下第一家小店吧。也可以去「批量导入」一次整理好几家。</p>
+          </div>
+          <div class="places-list" id="places-list" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ── 视图三：批量导入 ───────────────────────────────────── -->
+    <section class="view" id="view-import" data-view-panel="import" aria-label="批量导入店铺" hidden>
+      <div class="view-heading">
+        <div>
+          <p class="kicker">一次整理多家 · 先预览再写入</p>
+          <h1>把一份店铺清单，慢慢变成常去的地方。</h1>
+          <p class="view-lead">粘贴 CSV，或选择 UTF-8 编码的文件。先看清格式问题和预计重复，再确认保存；预览本身不会改动店铺。</p>
+        </div>
+        <span class="view-heading-note">仅更新店铺，不会改动五道菜</span>
+      </div>
+
+      <div class="import-layout">
+        <section class="surface-card import-editor" aria-labelledby="import-editor-title">
+          <div class="card-heading">
+            <p class="kicker">清单原文</p>
+            <h2 id="import-editor-title">把清单放进来</h2>
+          </div>
+          <p class="import-intro">第一行写列名，每个店铺一条记录。店名必填，列数要一致；带逗号或换行的值请用英文双引号包起来。</p>
+          <div class="import-toolbar">
+            <label class="file-button" for="import-file">▱ 选择 UTF-8 CSV 文件</label>
+            <input class="visually-hidden" id="import-file" type="file" accept=".csv,text/csv">
+            <span class="file-name" id="import-file-name">或者直接粘贴到下方</span>
+            <button class="btn btn-ghost btn-small" id="import-example-btn" type="button">填入四条核对样例</button>
+          </div>
+          <label class="visually-hidden" for="import-text">店铺清单 CSV 原文</label>
+          <textarea id="import-text" spellcheck="false" autocomplete="off" aria-describedby="import-format-hint import-char-count" placeholder="店名,品类,地址,人均&#10;东窗小面,面食,东街,14&#10;东窗小面,面食,西街,16&#10;南门轻食,轻食,南门,"></textarea>
+          <div class="textarea-foot"><span id="import-format-hint">首行需为列名 · 每次最多 200 条 · 也支持别名：名称 / name、分类 / category、address、价格 / price</span><span class="char-count" id="import-char-count">0 个字符</span></div>
+          <p id="import-message" role="status" aria-live="polite">还没有预览。原文一旦修改，旧预览就会失效。</p>
+          <div class="form-actions">
+            <button class="btn btn-green" id="import-preview-btn" type="button">预览清单</button>
+            <button class="btn btn-ghost" id="import-cancel-btn" type="button" hidden>取消预览</button>
+          </div>
+        </section>
+
+        <section class="import-review" aria-label="预览与导入结果">
+          <div class="surface-card import-placeholder" id="import-placeholder">
+            <div class="placeholder-art" aria-hidden="true">阅</div>
+            <h2>先预览，再确认。</h2>
+            <p>检查合法的记录、预计重复有多少，以及哪些原始记录需要修正。确认之前，店铺列表不会被改动。</p>
+          </div>
+
+          <section class="surface-card" id="import-preview-panel" aria-labelledby="import-preview-title" hidden>
+            <div class="review-heading"><div><p class="kicker">只读检查 · 尚未保存</p><h2 id="import-preview-title">清单预览</h2><p>数字是预计值；最终新增和跳过，以确认时数据库的实际情况为准。</p></div><span class="pill">尚未写入</span></div>
+            <div class="metrics">
+              <div class="metric"><span>格式合法的记录</span><strong id="import-legal-count">0</strong></div>
+              <div class="metric"><span>预计重复（会跳过）</span><strong id="import-dup-count">0</strong></div>
+              <div class="metric highlight"><span>预计新增</span><strong id="import-new-count">0</strong></div>
+              <div class="metric error"><span>需要修正（报错）</span><strong id="import-error-count">0</strong></div>
+            </div>
+            <div class="preview-table-wrap" id="import-rows-wrap">
+              <table class="preview-table">
+                <thead><tr><th scope="col">原始序号</th><th scope="col">店名</th><th scope="col">品类</th><th scope="col">地址</th><th scope="col">人均（元）</th></tr></thead>
+                <tbody id="import-preview-rows"></tbody>
+              </table>
+            </div>
+            <div class="error-block" id="import-preview-error-section" hidden><h3>预览时发现的格式问题（请先修改这些原始记录）</h3><ul id="import-preview-errors"></ul></div>
+            <div class="import-confirm-bar">
+              <p id="import-confirm-note">确认时会把全部合法记录交给服务器。即使标为预计重复，也会一并提交，由服务器按当时的数据库实时判断。</p>
+              <button class="btn btn-accent" id="import-confirm-btn" type="button">确认导入</button>
+            </div>
+          </section>
+
+          <section class="surface-card report-card" id="import-report" aria-labelledby="import-report-title" hidden>
+            <div class="review-heading"><div><p class="kicker">确认之后的真实结果</p><h2 id="import-report-title">导入报告</h2><p id="import-report-lead">以下是本次确认服务器实际返回的结果。</p></div><span class="pill">已收到报告</span></div>
+            <div class="metrics">
+              <div class="metric highlight"><span>本次实际新增</span><strong id="report-added">0</strong></div>
+              <div class="metric"><span>本次实际跳过</span><strong id="report-skipped">0</strong></div>
+              <div class="metric"><span>导入后全库总数</span><strong id="report-count">0</strong></div>
+              <div class="metric error"><span>合并后的错误记录</span><strong id="report-error-count">0</strong></div>
+            </div>
+            <div class="error-block" id="import-report-error-section" hidden><h3>最终需要修正的记录（按原始序号合并、去重）</h3><ul id="import-report-errors"></ul></div>
+            <p class="report-note">跳过数量采用本次确认的真实结果，没有把预览时的估计再加一遍；预览阶段已经指出的同一条错误，也不会在这里重复出现。若想再次导入同一份清单，请重新预览并确认，已保存的店铺会被跳过。</p>
+          </section>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer>食光 TasteTime <span class="footer-mark">·</span> 用一顿合适的午饭，照顾好今天的自己。<br>本机演示版 · 喜好留在当前浏览器，店铺保存在这台电脑。</footer>
+
+  <script>
+    'use strict';
+
+    /* ─────────────────────────────────────────────────────────────
+       食光 · 前端脚本
+       数据约定：所有请求都走同源相对路径；正文为 UTF-8 JSON。
+       所有用户文字、店名、菜名和服务器文字都用 textContent 写入 DOM。
+       ───────────────────────────────────────────────────────────── */
+    const STORAGE_KEY = 'tastetime.feedback.v1';
+    const MAX_EVENTS = 60;
+    const REQUEST_TIMEOUT_MS = 15000;
+    const MAX_IMPORT_ROWS = 200;
+
+    const WEATHER_LABELS = { clear: '晴天', cloudy: '多云', rain: '雨天', snow: '雪天' };
+    const MOOD_LABELS = { calm: '平静', happy: '开心', tired: '疲惫', anxious: '焦虑', low: '低落', excited: '兴奋' };
+    const FEELING_LABELS = { warm: '暖胃', spicy: '吃辣', light: '清淡', fresh: '解腻', treat: '犒劳', save: '省钱', fast: '赶时间', meat: '吃肉', veg: '吃菜', sweet: '甜口' };
+    const ALLOWED_WEATHER = new Set(Object.keys(WEATHER_LABELS));
+    const ALLOWED_MOOD = new Set(Object.keys(MOOD_LABELS));
+    const ALLOWED_FEELINGS = new Set(Object.keys(FEELING_LABELS));
+    const EXAMPLE_CSV = [
+      '店名,品类,地址,人均',
+      '东窗小面,面食,东街,14',
+      '东窗 小面,面食,东 街,15',
+      '东窗小面,面食,西街,16',
+      ',早餐,南门,10'
+    ].join('\n');
+    const DEFAULT_IMPORT_MESSAGE = '还没有预览。原文一旦修改，旧预览就会失效。';
+
+    const state = {
+      // 反馈：只有 events 写入 localStorage；排除编号只留在当前页面。
+      events: [],
+      summary: emptySummary(),
+      profileReady: true,
+      profileSyncing: false,
+      profileSeq: 0,
+      storageWarning: false,
+      feedbackToken: 0,
+      feedbackBusy: false,
+      feedbackPending: null,
+      actedThisShow: Object.create(null),
+
+      // 推荐与本轮换批。
+      mealToken: 0,
+      mealBusy: false,
+      mealMode: null,
+      results: [],
+      lastQuery: null,
+      excludedIds: [],
+      pendingExcludeIds: null,
+      lastReset: false,
+      resultMode: 'initial',
+
+      // 通用提示。
+      noticeSeq: 0,
+      noticeSource: '',
+
+      // 店铺与导入。
+      view: 'meal',
+      places: [],
+      placesLoaded: false,
+      placesLoading: false,
+      placeSaving: false,
+      editingPlaceId: null,
+      editingVersion: null,
+      placeConflict: null,
+      deleteBusyId: null,
+      importPreview: null,
+      importPreviewText: null,
+      importPreviewBusy: false,
+      importConfirmBusy: false,
+      importReport: null,
+      importSeq: 0,
+      importFileName: ''
+    };
+
+    /* ── 小工具 ───────────────────────────────────────────────── */
+    function byId(id) { return document.getElementById(id); }
+
+    function makeEl(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
+    }
+
+    function emptySummary() {
+      return { count: 0, tags: [], categories: [] };
+    }
+
+    function copyEvents(events) {
+      return events.map((event) => ({ dishId: event.dishId, action: event.action, ts: event.ts }));
+    }
+
+    function isObject(value) {
+      return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    /* ── 同源请求：区分 HTTP 错误、超时、断网和残缺 JSON ──────── */
+    class ApiRequestError extends Error {
+      constructor(message, options = {}) {
+        super(message);
+        this.name = 'ApiRequestError';
+        this.status = Number.isInteger(options.status) ? options.status : 0;
+        this.field = typeof options.field === 'string' ? options.field : '';
+        this.kind = options.kind || 'http';
+        this.data = options.data === undefined ? null : options.data;
+      }
+    }
+
+    function setServiceState(value, health) {
+      const pill = byId('service-state');
+      const label = byId('service-label');
+      if (!pill || !label) return;
+      pill.dataset.state = value;
+      if (value === 'online') {
+        label.textContent = '本机服务在线';
+        if (health && Number.isFinite(health.time)) {
+          const at = new Date(health.time);
+          pill.title = '最近一次健康检查：' + at.toLocaleTimeString('zh-CN', { hour12: false });
+        }
+      } else if (value === 'offline') {
+        label.textContent = '本机服务未连接';
+      } else {
+        label.textContent = '正在连接本机服务';
+      }
+    }
+
+    function httpMessage(status) {
+      const messages = {
+        400: '提交的内容有误，请检查后重试。',
+        404: '没有找到请求的地址或记录。',
+        405: '这个地址不支持当前的请求方式。',
+        409: '数据发生了冲突，请刷新核对后再试。',
+        413: '内容超出限制：一次最多导入 200 条记录。',
+        415: '请使用 application/json 提交数据。',
+        500: '服务暂时出了点问题，请稍后重试。'
+      };
+      return messages[status] || ('请求没有成功（状态码 ' + status + '）。');
+    }
+
+    function friendlyError(error, fallback) {
+      if (error instanceof ApiRequestError && error.message) return error.message;
+      if (error && typeof error.message === 'string' && error.message) return error.message;
+      return fallback || '操作没有完成，请稍后重试。';
+    }
+
+    async function requestApi(method, path, body = null) {
+      const options = {
+        method,
+        headers: { Accept: 'application/json' }
+      };
+      if (body !== null) {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body);
+      }
+      const controller = new AbortController();
+      options.signal = controller.signal;
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+      let response;
+      let raw;
+      try {
+        response = await fetch(path, options);
+        // 收到状态码就说明服务还在：400、409 等也属于 HTTP 层的正常通信。
+        setServiceState('online');
+        raw = await response.text();
+      } catch (error) {
+        setServiceState('offline');
+        const timedOut = Boolean(error && error.name === 'AbortError');
+        throw new ApiRequestError(
+          timedOut ? '请求等待超时，请检查本机服务后重试。' : '连接失败，请确认本机食光服务仍在运行。',
+          { kind: timedOut ? 'timeout' : 'network', status: 0 }
+        );
+      } finally {
+        clearTimeout(timer);
+      }
+
+      let data = null;
+      if (raw.trim() !== '') {
+        try {
+          data = JSON.parse(raw);
+        } catch (error) {
+          if (response.ok) {
+            throw new ApiRequestError('服务返回的内容无法读取，请稍后重试。', {
+              kind: 'invalid-response', status: response.status, data: null
+            });
+          }
+        }
+      }
+
+      if (!response.ok) {
+        const serverMessage = isObject(data) && typeof data.error === 'string' && data.error.trim()
+          ? data.error : httpMessage(response.status);
+        const field = isObject(data) && typeof data.field === 'string' ? data.field : '';
+        throw new ApiRequestError(serverMessage, {
+          kind: 'http', status: response.status, field, data
+        });
+      }
+      if (data === null) {
+        throw new ApiRequestError('服务返回的内容不完整，请稍后重试。', {
+          kind: 'invalid-response', status: response.status
+        });
+      }
+      return data;
+    }
+
+    /* ── 通用提示区 ───────────────────────────────────────────── */
+    function setNotice(message, kind = 'info', retry = null, source = '') {
+      const box = byId('notice');
+      if (!box) return;
+      const seq = ++state.noticeSeq;
+      state.noticeSource = source;
+      box.dataset.kind = kind;
+      box.hidden = false;
+      const symbols = { info: 'i', success: '✓', warning: '!', error: '×' };
+      byId('notice-symbol').textContent = symbols[kind] || 'i';
+      byId('notice-message').textContent = message;
+      const retryButton = byId('notice-retry');
+      if (retry && typeof retry.handler === 'function') {
+        retryButton.hidden = false;
+        retryButton.textContent = retry.label || '重试';
+        retryButton.disabled = false;
+        retryButton.onclick = async () => {
+          if (state.noticeSeq !== seq) return;
+          retryButton.disabled = true;
+          try {
+            await retry.handler();
+          } finally {
+            if (state.noticeSeq === seq) retryButton.disabled = false;
+          }
+        };
+      } else {
+        retryButton.hidden = true;
+        retryButton.onclick = null;
+      }
+    }
+
+    function clearNotice() {
+      const box = byId('notice');
+      if (!box) return;
+      state.noticeSeq++;
+      state.noticeSource = '';
+      box.hidden = true;
+      const retryButton = byId('notice-retry');
+      retryButton.hidden = true;
+      retryButton.onclick = null;
+    }
+
+    async function refreshHealth() {
+      try {
+        const health = await requestApi('GET', '/api/health');
+        if (!isObject(health) || health.ok !== true) {
+          throw new ApiRequestError('健康检查没有返回 ok=true。', { kind: 'invalid-response' });
+        }
+        setServiceState('online', health);
+      } catch (error) {
+        setServiceState('offline');
+      }
+    }
+
+    /* ── 第 4 天：本地反馈记录与摘要 ──────────────────────────── */
+    function isValidEvent(event) {
+      return isObject(event)
+        && typeof event.dishId === 'string' && event.dishId.length > 0
+        && (event.action === 'like' || event.action === 'dislike')
+        && typeof event.ts === 'number' && Number.isFinite(event.ts);
+    }
+
+    function loadStoredEvents() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw === null) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('反馈记录格式不是数组');
+        return parsed.filter(isValidEvent).slice(-MAX_EVENTS);
+      } catch (error) {
+        state.storageWarning = true;
+        return [];
+      }
+    }
+
+    function persistEvents() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.events));
+      } catch (error) {
+        // 即使写入失败，内存中的界面仍可继续用；下一次动作可以再试。
+        state.storageWarning = true;
+      }
+      renderStorageNote();
+    }
+
+    function renderStorageNote() {
+      const note = byId('storage-note');
+      if (!note) return;
+      if (state.storageWarning) {
+        note.textContent = '浏览器本地存储暂时不可用：反馈仍保留在当前页面，但刷新后可能无法找回。';
+        note.hidden = false;
+      } else {
+        note.hidden = true;
+      }
+    }
+
+    function isSummary(data) {
+      return isObject(data)
+        && Number.isInteger(data.count) && data.count >= 0
+        && Array.isArray(data.tags) && data.tags.every((tag) => typeof tag === 'string')
+        && Array.isArray(data.categories) && data.categories.every((item) => typeof item === 'string');
+    }
+
+    function normalizeSummary(data) {
+      return { count: data.count, tags: data.tags.slice(0, 4), categories: data.categories.slice(0, 2) };
+    }
+
+    function fillSummaryChips(container, items, modifier) {
+      container.replaceChildren();
+      if (!state.profileReady) {
+        container.append(makeEl('span', 'muted-dash', '等待同步'));
+        return;
+      }
+      if (!Array.isArray(items) || items.length === 0) {
+        container.append(makeEl('span', 'muted-dash', '还没有'));
+        return;
+      }
+      items.forEach((item) => container.append(makeEl('span', 'chip ' + modifier, item)));
+    }
+
+    function renderSummary() {
+      const count = byId('summary-count');
+      if (!count) return;
+      count.textContent = state.profileReady ? String(state.summary.count) : '—';
+      fillSummaryChips(byId('summary-tags'), state.profileReady ? state.summary.tags : [], '');
+      fillSummaryChips(byId('summary-categories'), state.profileReady ? state.summary.categories : [], 'category');
+      byId('clear-history-btn').disabled = state.events.length === 0;
+      renderStorageNote();
+    }
+
+    // 刷新页面时，若浏览器有历史，重新向服务器要一次摘要；返回的 count 是喜欢次数。
+    async function syncProfile() {
+      if (state.events.length === 0) {
+        state.summary = emptySummary();
+        state.profileReady = true;
+        renderSummary();
+        return;
+      }
+      if (state.feedbackBusy) return;
+      const token = state.feedbackToken;
+      const seq = ++state.profileSeq;
+      state.profileSyncing = true;
+      try {
+        const data = await requestApi('POST', '/api/profile', { events: copyEvents(state.events) });
+        if (token !== state.feedbackToken || seq !== state.profileSeq) return;
+        if (!isSummary(data)) {
+          throw new ApiRequestError('服务返回的口味摘要不完整，请稍后重试。', { kind: 'invalid-response' });
+        }
+        state.summary = normalizeSummary(data);
+        state.profileReady = true;
+        if (state.noticeSource === 'profile') clearNotice();
+        renderSummary();
+      } catch (error) {
+        if (token !== state.feedbackToken || seq !== state.profileSeq) return;
+        state.profileReady = false;
+        renderSummary();
+        setNotice('暂时无法同步口味摘要。本地记录仍在，可稍后重试。' + friendlyError(error, ''), 'warning', {
+          label: '重新同步摘要', handler: () => syncProfile()
+        }, 'profile');
+      } finally {
+        if (token === state.feedbackToken && seq === state.profileSeq) {
+          state.profileSyncing = false;
+          renderSummary();
+        }
+      }
+    }
+
+    function renderCardActions() {
+      document.querySelectorAll('#results .feedback-btn').forEach((button) => {
+        const dishId = button.dataset.dishId;
+        const action = button.dataset.action;
+        const acted = Boolean(state.actedThisShow[dishId] && state.actedThisShow[dishId][action]);
+        const locked = state.mealBusy || state.feedbackBusy || Boolean(state.feedbackPending);
+        button.disabled = locked || acted;
+        if (action === 'like') {
+          button.textContent = acted ? '♥ 已喜欢' : '♡ 喜欢';
+        } else {
+          button.textContent = acted ? '已标记不合适' : '不太合适';
+        }
+      });
+    }
+
+    /* ── 第 2、3、4 天的推荐交互 ──────────────────────────────── */
+    function validateMealForm() {
+      const budgetRaw = byId('budget').value.trim();
+      const tempRaw = byId('temp').value.trim();
+      let budget = null;
+      let temp = null;
+      if (budgetRaw === '') return { error: '请先填写午餐预算。', field: 'budget' };
+      if (!/^\d+$/.test(budgetRaw)) return { error: '午餐预算请填写 8 至 60 元的整数，不能带小数或文字。', field: 'budget' };
+      budget = Number(budgetRaw);
+      if (!Number.isInteger(budget) || budget < 8 || budget > 60) {
+        return { error: '午餐预算需在 8 至 60 元之间，请修改后再试。', field: 'budget' };
+      }
+      if (tempRaw === '') return { error: '请填写今天的气温（−5 至 40 ℃ 的整数）。', field: 'temp' };
+      if (!/^-?\d+$/.test(tempRaw)) return { error: '气温请填写 −5 至 40 ℃ 的整数。', field: 'temp' };
+      temp = Number(tempRaw);
+      if (!Number.isInteger(temp) || temp < -5 || temp > 40) {
+        return { error: '气温超出范围，请填写 −5 至 40 ℃ 的整数。', field: 'temp' };
+      }
+      const weather = byId('weather').value;
+      const mood = byId('mood').value;
+      if (!ALLOWED_WEATHER.has(weather)) return { error: '请选择一个有效的天气选项。', field: 'weather' };
+      if (!ALLOWED_MOOD.has(mood)) return { error: '请选择一个有效的心情选项。', field: 'mood' };
+      const feelings = [];
+      document.querySelectorAll('#meal-form [data-feeling]:checked').forEach((input) => {
+        if (ALLOWED_FEELINGS.has(input.value) && !feelings.includes(input.value)) feelings.push(input.value);
+      });
+      return { data: { budget, temp, weather, mood, feelings } };
+    }
+
+    function clearMealFormError() {
+      const box = byId('meal-form-error');
+      box.hidden = true;
+      box.textContent = '';
+      byId('budget').removeAttribute('aria-invalid');
+      byId('temp').removeAttribute('aria-invalid');
+      byId('budget-control').classList.remove('is-invalid');
+    }
+
+    function showMealFormError(message, fieldId) {
+      clearMealFormError();
+      const box = byId('meal-form-error');
+      box.textContent = message;
+      box.hidden = false;
+      if (fieldId === 'budget' || fieldId === 'temp') {
+        const field = byId(fieldId);
+        field.setAttribute('aria-invalid', 'true');
+        if (fieldId === 'budget') byId('budget-control').classList.add('is-invalid');
+        field.focus();
+      } else if (fieldId) {
+        const field = byId(fieldId);
+        if (field) field.focus();
+      }
+    }
+
+    function isValidPick(pick) {
+      if (!isObject(pick) || !isObject(pick.dish) || !isObject(pick.parts)) return false;
+      const dish = pick.dish;
+      return typeof dish.id === 'string' && dish.id.length > 0
+        && typeof dish.name === 'string'
+        && typeof dish.category === 'string'
+        && Number.isFinite(dish.price) && Number.isFinite(dish.minutes)
+        && Number.isFinite(pick.score) && Number.isFinite(pick.match)
+        && typeof pick.over === 'boolean'
+        && Array.isArray(pick.reasons) && pick.reasons.every((reason) => typeof reason === 'string')
+        && (pick.placeName === null || pick.placeName === undefined || typeof pick.placeName === 'string')
+        && ['budget', 'weather', 'mood', 'feeling', 'history', 'total'].every((key) => Number.isFinite(pick.parts[key]));
+    }
+
+    function isValidMealResult(data) {
+      return isObject(data) && Array.isArray(data.results) && data.results.every(isValidPick)
+        && (data.profile === null || data.profile === undefined || isSummary(data.profile))
+        && typeof data.reset === 'boolean';
+    }
+
+    function formatSignedPart(value, isHistory) {
+      if (!isHistory) return String(value);
+      return value > 0 ? '+' + value : String(value);
+    }
+
+    function buildDishCard(pick, index) {
+      const dish = pick.dish;
+      const isPrimary = index === 0;
+      const card = makeEl('article', 'dish-card' + (isPrimary ? ' is-primary' : ''));
+      card.dataset.dishId = dish.id;
+      const titleId = 'dish-title-' + index;
+      card.setAttribute('aria-labelledby', titleId);
+
+      const top = makeEl('div', 'dish-top');
+      const rank = makeEl('div', 'dish-rank-group');
+      rank.append(makeEl('span', 'rank-label', isPrimary ? '主推' : '备选'));
+      rank.append(makeEl('span', 'rank-number', String(index + 1).padStart(2, '0')));
+      top.append(rank);
+      const tags = makeEl('div', 'dish-tags');
+      tags.append(makeEl('span', 'tag-soft', dish.category));
+      if (Array.isArray(dish.tags)) {
+        dish.tags.filter((tag) => typeof tag === 'string').forEach((tag) => tags.append(makeEl('span', 'tag-soft', tag)));
+      }
+      top.append(tags);
+      card.append(top);
+
+      const main = makeEl('div', 'dish-main');
+      const titleWrap = makeEl('div');
+      const title = makeEl('h3', 'dish-title', dish.name);
+      title.id = titleId;
+      titleWrap.append(title);
+      const sub = makeEl('div', 'dish-sub');
+      sub.append(makeEl('span', '', '预计 ' + dish.minutes + ' 分钟出餐'));
+      sub.append(makeEl('span', 'dot'));
+      sub.append(makeEl('span', '', dish.category));
+      titleWrap.append(sub);
+      main.append(titleWrap);
+      const price = makeEl('div', 'dish-price');
+      price.setAttribute('aria-label', '价格 ' + dish.price + ' 元');
+      price.append(makeEl('span', 'currency', '¥'));
+      price.append(makeEl('strong', '', dish.price));
+      price.append(makeEl('span', 'price-unit', '元'));
+      main.append(price);
+      card.append(main);
+
+      const scoreLine = makeEl('div', 'dish-scoreline');
+      const matchBadge = makeEl('div', 'match-badge');
+      matchBadge.setAttribute('role', 'group');
+      matchBadge.setAttribute('aria-label', '匹配度 ' + pick.match);
+      const dial = makeEl('span', 'match-dial');
+      const safeMatch = Math.max(0, Math.min(99, Number(pick.match)));
+      dial.style.setProperty('--match', String(safeMatch));
+      dial.append(makeEl('strong', '', pick.match));
+      matchBadge.append(dial, makeEl('span', 'match-caption', '匹配度'));
+      scoreLine.append(matchBadge);
+      const total = makeEl('span', 'score-total');
+      total.append(document.createTextNode('总分 '));
+      total.append(makeEl('b', '', pick.score));
+      scoreLine.append(total);
+      const flag = makeEl('span', 'budget-flag');
+      if (pick.over) {
+        const budget = state.lastQuery ? state.lastQuery.budget : dish.price;
+        const difference = Math.max(0, dish.price - budget);
+        flag.classList.add('over');
+        flag.textContent = '超支 ¥' + difference;
+      } else {
+        flag.classList.add('within');
+        flag.textContent = '预算内';
+      }
+      scoreLine.append(flag);
+      card.append(scoreLine);
+
+      const parts = makeEl('div', 'parts-panel');
+      parts.setAttribute('role', 'group');
+      parts.setAttribute('aria-label', '评分分项');
+      [
+        ['预算', 'budget', '预算分'],
+        ['天气', 'weather', '天气分'],
+        ['心情', 'mood', '心情分'],
+        ['感受', 'feeling', '感受分'],
+        ['历史', 'history', '历史分']
+      ].forEach(([label, key, ariaLabel]) => {
+        const value = pick.parts[key];
+        const item = makeEl('div', 'part-item' + (value < 0 ? ' is-negative' : '') + (key === 'history' ? ' is-history' : ''));
+        item.setAttribute('aria-label', ariaLabel + ' ' + value);
+        item.append(makeEl('span', '', label));
+        item.append(makeEl('strong', '', formatSignedPart(value, key === 'history')));
+        parts.append(item);
+      });
+      card.append(parts);
+
+      if (pick.reasons.length > 0) {
+        const reasonBox = makeEl('div', 'reasons-box');
+        reasonBox.append(makeEl('h4', '', '为什么推荐它'));
+        const list = makeEl('ul');
+        pick.reasons.forEach((reason) => list.append(makeEl('li', '', reason)));
+        reasonBox.append(list);
+        card.append(reasonBox);
+      }
+
+      if (typeof pick.placeName === 'string' && pick.placeName.trim() !== '') {
+        const place = makeEl('div', 'place-hint', '同品类参考 · ' + pick.placeName);
+        card.append(place);
+      }
+
+      const actions = makeEl('div', 'dish-actions');
+      const buttons = makeEl('div', 'feedback-buttons');
+      const like = makeEl('button', 'feedback-btn', '♡ 喜欢');
+      like.type = 'button';
+      like.dataset.action = 'like';
+      like.dataset.dishId = dish.id;
+      like.setAttribute('aria-label', '喜欢 ' + dish.name);
+      like.addEventListener('click', () => { recordFeedback(dish.id, 'like'); });
+      const dislike = makeEl('button', 'feedback-btn', '不太合适');
+      dislike.type = 'button';
+      dislike.dataset.action = 'dislike';
+      dislike.dataset.dishId = dish.id;
+      dislike.setAttribute('aria-label', dish.name + ' 不太合适，换一批');
+      dislike.addEventListener('click', () => { recordFeedback(dish.id, 'dislike'); });
+      buttons.append(like, dislike);
+      actions.append(buttons);
+      actions.append(makeEl('span', 'dish-actions-note', '喜欢会记入口味；不合适只记一次，再换一批。'));
+      card.append(actions);
+      return card;
+    }
+
+    // 按响应顺序重画卡片；不使用 innerHTML，避免将店名等原因当成 HTML。
+    function renderResults(results) {
+      const list = byId('results');
+      const empty = byId('empty-state');
+      if (!list || !empty) return;
+      const safeResults = Array.isArray(results) ? results : [];
+      list.replaceChildren();
+      if (safeResults.length === 0) {
+        empty.hidden = false;
+        if (state.resultMode === 'empty') {
+          byId('empty-title').textContent = '这次没有合适的菜';
+          byId('empty-text').textContent = '预算还在，可以换个心情或调整条件再推荐。刚才的结果没有替你改动。';
+        } else {
+          byId('empty-title').textContent = '今天想吃什么？';
+          byId('empty-text').textContent = '填好预算、天气和心情，点一下「推荐」。没想好也没关系，先填 15 元试试看。';
+        }
+      } else {
+        empty.hidden = true;
+        safeResults.forEach((pick, index) => list.append(buildDishCard(pick, index)));
+      }
+      renderCardActions();
+    }
+
+    function renderResultMeta(base, data) {
+      const bits = ['预算 ¥' + base.budget, base.temp + '℃', WEATHER_LABELS[base.weather], MOOD_LABELS[base.mood]];
+      if (base.feelings.length > 0) {
+        bits.push(base.feelings.map((key) => FEELING_LABELS[key]).join(' + '));
+      }
+      const countText = data.results.length > 0 ? '本次 ' + data.results.length + ' 道' : '本次没有合适的菜';
+      const resetText = data.reset ? ' · 已重新开始一轮' : '';
+      byId('result-meta').textContent = '本轮条件：' + bits.join(' · ') + ' ｜ ' + countText + resetText;
+    }
+
+    function updateControls() {
+      const recommend = byId('recommend-btn');
+      const change = byId('change-batch-btn');
+      const clear = byId('clear-history-btn');
+      if (!recommend || !change || !clear) return;
+      const feedbackLocked = state.feedbackBusy || Boolean(state.feedbackPending);
+      recommend.disabled = state.mealBusy || feedbackLocked;
+      byId('recommend-label').textContent = state.mealBusy ? '正在推荐…' : '推荐';
+      change.disabled = state.mealBusy || feedbackLocked || !state.lastQuery || state.results.length === 0;
+      byId('change-batch-label').textContent = state.mealBusy && state.mealMode === 'batch' ? '正在换批…' : '换一批';
+      clear.disabled = state.events.length === 0;
+      renderCardActions();
+      syncPlaceControls();
+      updateImportUi();
+    }
+
+    async function submitMeal(fresh) {
+      if (state.mealBusy || state.feedbackBusy || state.feedbackPending) return;
+      let base;
+      let excludeIds;
+      if (fresh) {
+        const checked = validateMealForm();
+        if (!checked.data) {
+          showMealFormError(checked.error, checked.field);
+          return;
+        }
+        clearMealFormError();
+        base = checked.data;
+        excludeIds = [];
+      } else {
+        if (!state.lastQuery) {
+          setNotice('请先获得一次推荐，再换一批。', 'info');
+          return;
+        }
+        if (state.results.length === 0) {
+          setNotice('当前没有可更换的推荐，请先点「推荐」重新获取。', 'info');
+          return;
+        }
+        base = {
+          budget: state.lastQuery.budget, temp: state.lastQuery.temp,
+          weather: state.lastQuery.weather, mood: state.lastQuery.mood,
+          feelings: state.lastQuery.feelings.slice()
+        };
+        if (!Array.isArray(state.pendingExcludeIds)) {
+          state.pendingExcludeIds = Array.from(new Set(state.excludedIds.concat(
+            state.results.map((pick) => pick.dish.id)
+          )));
+        }
+        excludeIds = Array.from(new Set(state.pendingExcludeIds));
+      }
+
+      const payload = {
+        budget: base.budget, temp: base.temp, weather: base.weather, mood: base.mood,
+        feelings: base.feelings.slice(), events: copyEvents(state.events), excludeIds: excludeIds.slice()
+      };
+      const token = ++state.mealToken;
+      state.mealBusy = true;
+      state.mealMode = fresh ? 'fresh' : 'batch';
+      clearNotice();
+      updateControls();
+      try {
+        const data = await requestApi('POST', '/api/recommend', payload);
+        if (token !== state.mealToken) return;
+        if (!isValidMealResult(data)) {
+          throw new ApiRequestError('服务返回的推荐数据不完整，请稍后重试。', { kind: 'invalid-response' });
+        }
+        // 到这里才确认成功：用返回顺序替换旧卡片，再更新本轮排除集合。
+        state.results = data.results;
+        state.lastQuery = base;
+        state.lastReset = data.reset;
+        state.excludedIds = fresh ? [] : (data.reset ? [] : excludeIds.slice());
+        state.pendingExcludeIds = null;
+        state.actedThisShow = Object.create(null);
+        state.mealBusy = false;
+        state.mealMode = null;
+        state.resultMode = data.results.length > 0 ? 'success' : 'empty';
+        if (isObject(data.profile) && isSummary(data.profile)) {
+          state.summary = normalizeSummary(data.profile);
+          state.profileReady = true;
+          renderSummary();
+        }
+        renderResults(data.results);
+        renderResultMeta(base, data);
+        if (data.reset) {
+          setNotice('五道菜都看过了，已为你重新开始一轮。接下来还可能看到刚才的菜。', 'info');
+        } else if (data.results.length === 0) {
+          setNotice('本次没有符合这些条件的菜品，可以调整条件后再推荐。', 'info');
+        }
+      } catch (error) {
+        if (token !== state.mealToken) return;
+        // 不替换 state.results，网络失败或 HTTP 错误时旧卡与旧集合保持不变。
+        state.pendingExcludeIds = null;
+        state.mealBusy = false;
+        state.mealMode = null;
+        const prefix = fresh ? '推荐没有完成。' : '换批没有完成，原来的推荐仍然保留。';
+        setNotice(prefix + friendlyError(error, '请稍后重试。'), 'error', {
+          label: fresh ? '重试推荐' : '重试换一批',
+          handler: fresh ? () => submitMeal(true) : () => changeBatch(state.results.slice())
+        });
+      } finally {
+        if (token === state.mealToken) {
+          state.mealBusy = false;
+          state.mealMode = null;
+          updateControls();
+        }
+      }
+    }
+
+    async function changeBatch(shown) {
+      if (state.mealBusy || state.feedbackBusy || state.feedbackPending) return;
+      if (!state.lastQuery) {
+        setNotice('请先获得一次推荐，再换一批。', 'info');
+        return;
+      }
+      if (!Array.isArray(shown) || state.results.length === 0) {
+        setNotice('当前没有可更换的推荐，请先点「推荐」。', 'info');
+        return;
+      }
+      const shownIds = shown
+        .map((pick) => (pick && pick.dish && typeof pick.dish.id === 'string' ? pick.dish.id : null))
+        .filter(Boolean);
+      state.pendingExcludeIds = Array.from(new Set(state.excludedIds.concat(shownIds)));
+      await submitMeal(false);
+    }
+
+    async function finishFeedbackProfile(pending) {
+      const token = pending.token;
+      const seq = ++state.profileSeq;
+      try {
+        const data = await requestApi('POST', '/api/profile', { events: copyEvents(pending.eventsSnapshot) });
+        if (token !== state.feedbackToken || seq !== state.profileSeq) return;
+        if (!isSummary(data)) {
+          throw new ApiRequestError('服务返回的口味摘要不完整，请稍后重试。', { kind: 'invalid-response' });
+        }
+        state.summary = normalizeSummary(data);
+        state.profileReady = true;
+        state.profileSyncing = false;
+        state.feedbackBusy = false;
+        if (state.feedbackPending === pending) state.feedbackPending = null;
+        renderSummary();
+        updateControls();
+        if (pending.action === 'dislike') {
+          // 只在摘要更新成功后换批；这里只记了一次反馈，换批不会多记一遍。
+          await changeBatch(state.results.slice());
+        } else {
+          setNotice('已记下你的喜欢，下次推荐会更懂你的口味。', 'success');
+        }
+      } catch (error) {
+        if (token !== state.feedbackToken || seq !== state.profileSeq) return;
+        state.feedbackBusy = false;
+        pending.token = state.feedbackToken;
+        state.feedbackPending = pending;
+        renderSummary();
+        updateControls();
+        const before = pending.action === 'dislike'
+          ? '不合适已经记在本机，但暂时还不能换下一批。'
+          : '喜欢已经记在本机，但摘要暂时没有更新。';
+        setNotice(before + friendlyError(error, '请稍后重试。') + ' 点击重试只会重发摘要，不会重复记录这次反馈。', 'warning', {
+          label: '重试更新摘要', handler: () => retryPendingFeedback()
+        }, 'feedback');
+      }
+    }
+
+    async function retryPendingFeedback() {
+      const pending = state.feedbackPending;
+      if (!pending || state.feedbackBusy) return;
+      clearNotice();
+      state.feedbackBusy = true;
+      updateControls();
+      await finishFeedbackProfile(pending);
+    }
+
+    async function recordFeedback(dishId, action) {
+      if (action !== 'like' && action !== 'dislike') return;
+      if (typeof dishId !== 'string' || dishId === '') return;
+      if (state.feedbackBusy || state.mealBusy || state.feedbackPending) return;
+      const acts = state.actedThisShow[dishId] || {};
+      if (acts[action]) return;
+
+      // 先锁住卡片上的操作，再一次点击只追加一条反馈；时间在本地生成。
+      state.feedbackBusy = true;
+      state.actedThisShow[dishId] = Object.assign({}, acts, { [action]: true });
+      const event = { dishId, action, ts: Date.now() };
+      state.events = state.events.concat(event).slice(-MAX_EVENTS);
+      persistEvents();
+      const pending = {
+        dishId, action, eventsSnapshot: copyEvents(state.events), token: state.feedbackToken
+      };
+      state.feedbackPending = pending; // 等摘要成功后再解除；失败时它也代表已经记录的动作。
+      clearNotice();
+      updateControls();
+      await finishFeedbackProfile(pending);
+    }
+
+    function clearHistory(confirmed) {
+      if (confirmed !== true) return;
+      state.events = [];
+      state.summary = emptySummary();
+      state.profileReady = true;
+      state.profileSyncing = false;
+      state.profileSeq++;
+      state.excludedIds = [];
+      state.pendingExcludeIds = null;
+      state.lastReset = false;
+      state.actedThisShow = Object.create(null);
+      // 操作序号加一，使清空前发出的旧推荐/摘要响应在到达时自动作废。
+      state.mealToken++;
+      state.feedbackToken++;
+      state.mealBusy = false;
+      state.mealMode = null;
+      state.feedbackBusy = false;
+      state.feedbackPending = null;
+      let removedStored = true;
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        removedStored = false;
+        state.storageWarning = true;
+      }
+      renderSummary();
+      renderCardActions();
+      updateControls();
+      clearNotice();
+      if (removedStored) {
+        setNotice('已清空喜好记录、摘要和换批进度。页面上的旧卡片不会改写，下次推荐会按空历史重新计算。', 'success');
+      } else {
+        setNotice('当前页面的反馈、摘要和换批进度已经清空，但浏览器没有允许删除本地保存的记录；刷新后可能重新出现。', 'warning');
+      }
+    }
+
+    /* ── 第 5、6 天：店铺、并发版本、CSV 预览与导入 ─────────── */
+    function isValidPlace(place) {
+      return isObject(place)
+        && typeof place.id === 'string' && place.id.length > 0 && place.id.length <= 34
+        && typeof place.name === 'string'
+        && typeof place.address === 'string'
+        && typeof place.category === 'string'
+        && (place.price === null || (Number.isInteger(place.price) && place.price >= 0 && place.price <= 500))
+        && Number.isInteger(place.version) && place.version >= 0;
+    }
+
+    function isValidRowError(error) {
+      return isObject(error) && Number.isInteger(error.sourceRow) && typeof error.error === 'string';
+    }
+
+    function isValidPreview(data) {
+      return isObject(data) && Array.isArray(data.rows)
+        && data.rows.every((row) => isObject(row) && Number.isInteger(row.sourceRow)
+          && isObject(row.place) && typeof row.place.name === 'string')
+        && Number.isInteger(data.skipped) && data.skipped >= 0 && data.skipped <= data.rows.length
+        && Array.isArray(data.errors) && data.errors.every(isValidRowError);
+    }
+
+    function isValidReport(data) {
+      return isObject(data)
+        && Number.isInteger(data.added) && data.added >= 0
+        && Number.isInteger(data.skipped) && data.skipped >= 0
+        && Number.isInteger(data.count) && data.count >= 0
+        && Array.isArray(data.errors) && data.errors.every(isValidRowError);
+    }
+
+    function setView(view) {
+      if (!['meal', 'places', 'import'].includes(view)) return;
+      state.view = view;
+      document.querySelectorAll('[data-view-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.viewPanel !== view;
+      });
+      document.querySelectorAll('[data-view-target]').forEach((button) => {
+        if (button.classList.contains('nav-tab')) {
+          if (button.dataset.viewTarget === view) button.setAttribute('aria-current', 'page');
+          else button.removeAttribute('aria-current');
+        }
+      });
+      if (view === 'places' && !state.placesLoaded && !state.placesLoading) loadPlaces();
+      window.scrollTo(0, 0);
+    }
+
+    function renderPlaceCard(place) {
+      const card = makeEl('article', 'place-card' + (state.editingPlaceId === place.id ? ' is-editing' : ''));
+      card.dataset.placeId = place.id;
+      const top = makeEl('div', 'place-card-top');
+      top.append(makeEl('span', 'chip', place.category || '其他'));
+      top.append(makeEl('span', 'place-version', '版本 v' + place.version));
+      const name = makeEl('h3', '', place.name);
+      const address = makeEl('p', 'place-address', place.address ? '地址 · ' + place.address : '地址未填写');
+      const bottom = makeEl('div', 'place-card-bottom');
+      const price = makeEl('div', 'place-price' + (place.price === null ? ' unknown' : ''));
+      if (place.price === null) {
+        price.textContent = '人均未知';
+      } else {
+        price.append(document.createTextNode('¥' + place.price));
+        price.append(makeEl('small', '', '人均'));
+      }
+      const actions = makeEl('div', 'place-actions');
+      const edit = makeEl('button', 'btn btn-ghost', state.editingPlaceId === place.id ? '编辑中' : '编辑');
+      edit.type = 'button';
+      edit.dataset.placeAction = 'edit';
+      edit.setAttribute('aria-label', '编辑 ' + place.name);
+      edit.addEventListener('click', () => {
+        if (state.placeSaving || state.deleteBusyId !== null) return;
+        editPlace(place);
+        const form = byId('place-form');
+        if (form && form.scrollIntoView) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      const remove = makeEl('button', 'btn btn-quiet-danger', '删除');
+      remove.type = 'button';
+      remove.dataset.placeAction = 'delete';
+      remove.setAttribute('aria-label', '删除 ' + place.name);
+      remove.addEventListener('click', () => { confirmDelete(place.id, place.version); });
+      actions.append(edit, remove);
+      bottom.append(price, actions);
+      card.append(top, name, address, bottom);
+      return card;
+    }
+
+    function renderPlaces() {
+      const list = byId('places-list');
+      const loading = byId('places-loading');
+      const empty = byId('places-empty');
+      if (!list) return;
+      byId('places-count').textContent = String(state.places.length);
+      list.replaceChildren();
+      if (state.placesLoading && state.places.length === 0) {
+        loading.hidden = false;
+        empty.hidden = true;
+        return;
+      }
+      loading.hidden = true;
+      if (!state.placesLoaded) {
+        empty.hidden = true;
+        return;
+      }
+      if (state.places.length === 0) {
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      state.places.forEach((place) => list.append(renderPlaceCard(place)));
+      syncPlaceControls();
+    }
+
+    async function loadPlaces(options = {}) {
+      const quiet = Boolean(options.quiet);
+      if (state.placesLoading) return false;
+      state.placesLoading = true;
+      renderPlaces();
+      syncPlaceControls();
+      try {
+        const data = await requestApi('GET', '/api/places');
+        if (!Array.isArray(data) || !data.every(isValidPlace)) {
+          throw new ApiRequestError('服务返回的店铺列表格式不完整，请稍后重试。', { kind: 'invalid-response' });
+        }
+        state.places = data.map((place) => Object.assign({}, place));
+        state.placesLoaded = true;
+        return true;
+      } catch (error) {
+        if (!quiet) {
+          setNotice('店铺列表读取失败：' + friendlyError(error, '请稍后重试。'), 'error', {
+            label: '重新读取店铺', handler: () => loadPlaces()
+          }, 'places');
+        }
+        return false;
+      } finally {
+        state.placesLoading = false;
+        renderPlaces();
+        syncPlaceControls();
+        renderConflict();
+      }
+    }
+
+    function readPlaceForm() {
+      return {
+        name: byId('place-name').value,
+        category: byId('place-category').value,
+        address: byId('place-address').value,
+        price: byId('place-price').value
+      };
+    }
+
+    function fillPlaceForm(data) {
+      byId('place-name').value = data.name === null || data.name === undefined ? '' : String(data.name);
+      byId('place-category').value = data.category === null || data.category === undefined ? '' : String(data.category);
+      byId('place-address').value = data.address === null || data.address === undefined ? '' : String(data.address);
+      byId('place-price').value = data.price === null || data.price === undefined ? '' : String(data.price);
+    }
+
+    function resetPlaceFormFields() {
+      fillPlaceForm({ name: '', category: '', address: '', price: null });
+    }
+
+    function clearPlaceFormError() {
+      const box = byId('place-form-error');
+      box.hidden = true;
+      box.textContent = '';
+      ['place-name', 'place-category', 'place-address', 'place-price'].forEach((id) => byId(id).removeAttribute('aria-invalid'));
+    }
+
+    function showPlaceFormError(message, fieldId) {
+      clearPlaceFormError();
+      const box = byId('place-form-error');
+      box.textContent = message;
+      box.hidden = false;
+      if (fieldId && byId(fieldId)) {
+        byId(fieldId).setAttribute('aria-invalid', 'true');
+        byId(fieldId).focus();
+      }
+    }
+
+    function validatePlaceInput(raw) {
+      const name = String(raw.name === null || raw.name === undefined ? '' : raw.name).trim();
+      const categoryInput = String(raw.category === null || raw.category === undefined ? '' : raw.category).trim();
+      const category = categoryInput || '其他';
+      const address = String(raw.address === null || raw.address === undefined ? '' : raw.address).trim();
+      const priceInput = raw.price === null || raw.price === undefined ? '' : String(raw.price).trim();
+      if (name === '') return { error: '请填写店铺名称，名称不能全是空格。', field: 'place-name' };
+      if (name.length > 80) return { error: '店铺名称最多 80 个字符。', field: 'place-name' };
+      if (category.length > 16) return { error: '品类最多 16 个字符。', field: 'place-category' };
+      if (address.length > 80) return { error: '地址最多 80 个字符。', field: 'place-address' };
+      let price = null;
+      if (priceInput !== '') {
+        if (!/^\d+$/.test(priceInput)) return { error: '人均请填写 0 至 500 的整数元，或留空表示未知。', field: 'place-price' };
+        price = Number(priceInput);
+        if (!Number.isSafeInteger(price) || price < 0 || price > 500) {
+          return { error: '人均需在 0 至 500 元之间；留空表示未知，填 0 表示零元。', field: 'place-price' };
+        }
+      }
+      return { data: { name, category, address, price } };
+    }
+
+    function comparisonValue(key, value) {
+      if (key === 'price') return value === null || value === undefined || value === '' ? '未知' : String(value) + ' 元';
+      if (value === null || value === undefined || String(value).trim() === '') return '（未填写）';
+      return String(value);
+    }
+
+    function renderComparisonList(dl, data) {
+      dl.replaceChildren();
+      [['name', '店名'], ['category', '品类'], ['address', '地址'], ['price', '人均']].forEach(([key, label]) => {
+        const row = makeEl('div');
+        row.append(makeEl('dt', '', label));
+        let value = data[key];
+        if (key === 'category' && (value === null || value === undefined || String(value).trim() === '')) value = '其他';
+        row.append(makeEl('dd', '', comparisonValue(key, value)));
+        dl.append(row);
+      });
+    }
+
+    function renderConflict() {
+      const panel = byId('place-conflict');
+      if (!panel) return;
+      const conflictState = state.placeConflict;
+      if (!conflictState) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const latest = conflictState.latest;
+      byId('place-conflict-text').textContent = latest
+        ? '这家店在你保存前已经更新。你的草稿仍然留在左侧，请对照两边内容；确认前不会自动覆盖，也不会自动重新提交。'
+        : (state.placesLoading ? '保存版本已经过期，正在读取最新资料，请稍候。你的草稿没有被改动。'
+          : '保存版本已经过期，但最新资料还没有读到。请重新读取后再核对，你的草稿仍保留。');
+      renderComparisonList(byId('conflict-draft'), readPlaceForm());
+      if (latest) renderComparisonList(byId('conflict-latest'), latest);
+      else {
+        const dl = byId('conflict-latest');
+        dl.replaceChildren();
+        dl.append(makeEl('div', '', '尚未取得服务器最新内容'));
+      }
+      const busy = state.placeSaving || state.deleteBusyId !== null;
+      byId('conflict-accept-latest').disabled = busy || !latest || state.placesLoading;
+      byId('conflict-keep-draft').disabled = busy || !latest || state.placesLoading;
+      byId('conflict-reload').disabled = busy || state.placesLoading;
+    }
+
+    function syncPlaceControls() {
+      const form = byId('place-form');
+      if (!form) return;
+      const saving = state.placeSaving;
+      const editing = state.editingPlaceId !== null;
+      byId('place-form-title').textContent = editing ? '编辑店铺' : '新增店铺';
+      byId('place-save-btn').disabled = saving || Boolean(state.placeConflict);
+      byId('place-save-btn').textContent = saving ? '正在保存…' : (editing ? '保存修改' : '保存店铺');
+      byId('place-cancel-btn').disabled = saving;
+      byId('place-cancel-btn').textContent = editing || state.placeConflict ? '取消编辑' : '重置表单';
+      ['place-name', 'place-category', 'place-address', 'place-price'].forEach((id) => { byId(id).disabled = saving; });
+      const refresh = byId('places-refresh-btn');
+      refresh.disabled = state.placesLoading || saving;
+      refresh.textContent = state.placesLoading ? '读取中…' : '↻ 刷新列表';
+      const actionsLocked = saving || state.deleteBusyId !== null;
+      document.querySelectorAll('#places-list [data-place-action]').forEach((button) => { button.disabled = actionsLocked; });
+      renderConflict();
+    }
+
+    function editPlace(place) {
+      if (state.placeSaving) return;
+      clearPlaceFormError();
+      state.placeConflict = null;
+      if (place === null || place === undefined) {
+        state.editingPlaceId = null;
+        state.editingVersion = null;
+        resetPlaceFormFields();
+      } else {
+        // 编辑时复制一份内容，保存前绝不改动列表里的原始对象。
+        const copy = {
+          id: String(place.id), name: String(place.name === null || place.name === undefined ? '' : place.name),
+          category: String(place.category === null || place.category === undefined ? '' : place.category),
+          address: String(place.address === null || place.address === undefined ? '' : place.address),
+          price: place.price === null || place.price === undefined ? null : place.price,
+          version: Number(place.version)
+        };
+        state.editingPlaceId = copy.id;
+        state.editingVersion = copy.version;
+        fillPlaceForm(copy);
+      }
+      renderPlaces();
+      syncPlaceControls();
+      renderConflict();
+    }
+
+    async function reloadConflictLatest() {
+      const conflictState = state.placeConflict;
+      if (!conflictState) return;
+      const loaded = await loadPlaces({ quiet: true });
+      if (state.placeConflict !== conflictState) return;
+      if (!loaded) {
+        renderConflict();
+        setNotice('读取最新资料失败，你的草稿仍然保留。请稍后重新读取。', 'error', {
+          label: '重新读取最新资料', handler: () => reloadConflictLatest()
+        }, 'places');
+        return;
+      }
+      conflictState.latest = state.places.find((place) => place.id === conflictState.id) || null;
+      renderConflict();
+      if (!conflictState.latest) {
+        setNotice('这家店在服务器上已经不存在；你的草稿仍保留。可以取消编辑并刷新列表核对。', 'warning', null, 'places');
+      } else {
+        setNotice('已读取最新资料，请对照后再选择采用最新内容，或保留自己的修改。', 'info', null, 'places');
+      }
+    }
+
+    async function savePlace(form, id = null) {
+      if (state.placeSaving) return null;
+      if (state.placeConflict) {
+        showPlaceFormError('请先对照最新资料并确认：可以“采用最新资料继续编辑”，或“我已核对，保留我的修改”。', null);
+        return null;
+      }
+      const checked = validatePlaceInput(form || {});
+      if (!checked.data) {
+        showPlaceFormError(checked.error, checked.field);
+        return null;
+      }
+      clearPlaceFormError();
+      const payload = Object.assign({}, checked.data);
+      const isEdit = id !== null && id !== undefined;
+      let path = '/api/places';
+      let method = 'POST';
+      if (isEdit) {
+        const rawVersion = form && form.version !== null && form.version !== undefined ? form.version : state.editingVersion;
+        const version = Number(rawVersion);
+        if (!Number.isInteger(version) || version < 0) {
+          showPlaceFormError('编辑保存需要非负整数版本号，请重新打开这条记录。', null);
+          return null;
+        }
+        payload.version = version;
+        method = 'PUT';
+        path = '/api/places?id=' + encodeURIComponent(id);
+      }
+      state.placeSaving = true;
+      clearNotice();
+      syncPlaceControls();
+      try {
+        const saved = await requestApi(method, path, payload);
+        if (!isValidPlace(saved)) {
+          throw new ApiRequestError('服务返回的店铺资料不完整，请稍后重试。', { kind: 'invalid-response' });
+        }
+        if (id === null || id === undefined) {
+          state.places = state.places.concat([Object.assign({}, saved)]);
+        } else {
+          const index = state.places.findIndex((place) => place.id === id);
+          if (index >= 0) state.places = state.places.map((place) => (place.id === id ? Object.assign({}, saved) : place));
+          else state.places = state.places.concat([Object.assign({}, saved)]);
+        }
+        state.placesLoaded = true;
+        state.editingPlaceId = null;
+        state.editingVersion = null;
+        state.placeConflict = null;
+        resetPlaceFormFields();
+        renderPlaces();
+        setNotice(isEdit ? '已更新「' + saved.name + '」，版本现在是 v' + saved.version + '。' : '已保存「' + saved.name + '」。', 'success', null, 'places');
+        return saved;
+      } catch (error) {
+        if (error instanceof ApiRequestError && error.status === 409 && isEdit) {
+          // 409：不清空草稿、不自动提交；先保留用户输入，再读取最新内容对照。
+          state.placeConflict = { id, latest: null, message: error.message };
+          renderConflict();
+          syncPlaceControls();
+          const loaded = await loadPlaces({ quiet: true });
+          if (state.editingPlaceId !== id || !state.placeConflict) return null;
+          state.placeConflict.latest = loaded ? (state.places.find((place) => place.id === id) || null) : null;
+          renderConflict();
+          if (loaded && state.placeConflict.latest) {
+            setNotice('保存发生冲突：你填写的草稿仍保留在表单里。请对照最新资料，确认后再保存。', 'warning', null, 'places');
+          } else if (loaded) {
+            setNotice('保存发生冲突，而且这家店在服务器上已经不存在。你的草稿仍保留，可以取消编辑并刷新列表核对。', 'warning', null, 'places');
+          } else {
+            setNotice('保存发生冲突：草稿仍保留，但暂时读不到最新资料。请点「重新读取最新资料」后再核对。', 'error', {
+              label: '重新读取最新资料', handler: () => reloadConflictLatest()
+            }, 'places');
+          }
+        } else if (error instanceof ApiRequestError && error.status === 404) {
+          setNotice('保存失败：这条店铺记录已经不存在。你的草稿仍然保留，可重新读取列表核对。', 'error', {
+            label: '重新读取店铺', handler: () => loadPlaces()
+          }, 'places');
+        } else if (error instanceof ApiRequestError && error.status === 409) {
+          setNotice('保存失败：' + error.message + '。请修改店名或地址后再试。', 'error', null, 'places');
+        } else {
+          setNotice('保存失败：' + friendlyError(error, '请稍后重试。') + ' 你的输入仍保留在表单里。', 'error', null, 'places');
+        }
+        return null;
+      } finally {
+        state.placeSaving = false;
+        syncPlaceControls();
+      }
+    }
+
+    async function confirmDelete(id, version) {
+      if (state.placeSaving || state.deleteBusyId !== null) return false;
+      const target = state.places.find((place) => place.id === id);
+      const shownName = target ? '「' + target.name + '」' : '这条店铺记录';
+      if (!window.confirm('确定删除' + shownName + '吗？删除后无法恢复。')) return false;
+      state.deleteBusyId = id;
+      clearNotice();
+      syncPlaceControls();
+      try {
+        const result = await requestApi('DELETE', '/api/places?id=' + encodeURIComponent(id) + '&version=' + encodeURIComponent(String(version)));
+        if (result !== true) {
+          throw new ApiRequestError('服务没有确认删除成功，请稍后核对列表。', { kind: 'invalid-response' });
+        }
+        state.places = state.places.filter((place) => place.id !== id);
+        if (state.editingPlaceId === id) {
+          state.editingPlaceId = null;
+          state.editingVersion = null;
+          state.placeConflict = null;
+          resetPlaceFormFields();
+        }
+        renderPlaces();
+        setNotice('已删除' + shownName + '。', 'success', null, 'places');
+        return true;
+      } catch (error) {
+        let message;
+        if (error instanceof ApiRequestError && error.status === 409) {
+          message = '删除失败：这家店铺已被修改或删除。当前列表仍保留这一行，请重新读取后再核对。';
+        } else if (error instanceof ApiRequestError && error.status === 404) {
+          message = '删除失败：店铺已经不存在。当前行暂未移除，请重新读取列表核对。';
+        } else {
+          message = '删除失败：' + friendlyError(error, '请稍后重试。') + ' 当前列表没有改动。';
+        }
+        setNotice(message, 'error', { label: '重新读取店铺', handler: () => loadPlaces() }, 'places');
+        return false;
+      } finally {
+        state.deleteBusyId = null;
+        syncPlaceControls();
+      }
+    }
+
+    function updateImportCharCount() {
+      const count = [...byId('import-text').value].length;
+      byId('import-char-count').textContent = count + ' 个字符';
+    }
+
+    function setImportMessage(message, kind = '') {
+      const box = byId('import-message');
+      if (!box) return;
+      box.textContent = message;
+      if (kind) box.dataset.kind = kind;
+      else delete box.dataset.kind;
+    }
+
+    function updateImportUi() {
+      const previewButton = byId('import-preview-btn');
+      if (!previewButton) return;
+      const preview = state.importPreview;
+      const locked = state.importPreviewBusy || state.importConfirmBusy;
+      previewButton.disabled = locked;
+      previewButton.textContent = state.importPreviewBusy ? '正在预览…' : '预览清单';
+      byId('import-example-btn').disabled = locked;
+      byId('import-cancel-btn').hidden = !preview;
+      byId('import-cancel-btn').disabled = locked;
+      byId('import-text').disabled = state.importConfirmBusy;
+      byId('import-file').disabled = state.importConfirmBusy || locked;
+      byId('import-placeholder').hidden = Boolean(preview) || Boolean(state.importReport) || state.importPreviewBusy;
+      byId('import-preview-panel').hidden = !preview;
+      byId('import-report').hidden = !state.importReport;
+      const confirmButton = byId('import-confirm-btn');
+      confirmButton.disabled = locked || !preview || !Array.isArray(preview.rows) || preview.rows.length === 0;
+      confirmButton.textContent = state.importConfirmBusy ? '正在导入…' : '确认导入';
+      if (preview && Array.isArray(preview.rows)) {
+        confirmButton.textContent = state.importConfirmBusy ? '正在导入…' : '确认导入（' + preview.rows.length + ' 条合法记录）';
+      }
+    }
+
+    function invalidateImportPreview(message, kind = '') {
+      state.importSeq++;
+      state.importPreview = null;
+      state.importPreviewText = null;
+      state.importPreviewBusy = false;
+      state.importReport = null;
+      if (message !== null && message !== undefined) setImportMessage(message, kind);
+      updateImportUi();
+    }
+
+    function renderImportPreview(preview) {
+      byId('import-legal-count').textContent = String(preview.rows.length);
+      byId('import-dup-count').textContent = String(preview.skipped);
+      byId('import-new-count').textContent = String(Math.max(0, preview.rows.length - preview.skipped));
+      byId('import-error-count').textContent = String(preview.errors.length);
+      const tbody = byId('import-preview-rows');
+      tbody.replaceChildren();
+      preview.rows.forEach((row) => {
+        const place = row.place;
+        const tr = makeEl('tr');
+        tr.append(makeEl('td', '', row.sourceRow));
+        tr.append(makeEl('td', '', place.name));
+        tr.append(makeEl('td', '', place.category || '其他'));
+        const address = makeEl('td', place.address ? '' : 'blank-cell', place.address || '（未填）');
+        tr.append(address);
+        const price = makeEl('td', 'num' + (place.price === null || place.price === undefined ? ' blank-cell' : ''),
+          place.price === null || place.price === undefined ? '未知' : String(place.price));
+        tr.append(price);
+        tbody.append(tr);
+      });
+      byId('import-rows-wrap').hidden = preview.rows.length === 0;
+      const errorSection = byId('import-preview-error-section');
+      const errorList = byId('import-preview-errors');
+      errorList.replaceChildren();
+      errorSection.hidden = preview.errors.length === 0;
+      preview.errors.slice().sort((a, b) => a.sourceRow - b.sourceRow).forEach((item) => {
+        errorList.append(makeEl('li', '', '第 ' + item.sourceRow + ' 条：' + item.error));
+      });
+      byId('import-confirm-note').textContent = preview.rows.length === 0
+        ? '当前没有格式合法的记录可以提交。请先根据右侧提示修正原文，再重新预览。'
+        : '确认时会把全部合法记录交给服务器。即使标为预计重复，也会一并提交，由服务器按当时的数据库实时判断。';
+    }
+
+    async function showImportPreview(input) {
+      if (state.importConfirmBusy) return null;
+      if (!isObject(input) || input.format !== 'csv') {
+        setImportMessage('预览输入需要使用 csv 格式。', 'error');
+        return null;
+      }
+      const text = typeof input.text === 'string' ? input.text : '';
+      if (text.trim() === '') {
+        setImportMessage('请先粘贴店铺清单，或选择一个 UTF-8 编码的 CSV 文件。', 'error');
+        return null;
+      }
+      if (input.text !== byId('import-text').value) {
+        // 直接调用函数时也保证预览针对当前原文；不让旧原文覆盖新输入。
+        byId('import-text').value = input.text;
+        updateImportCharCount();
+      }
+      const token = ++state.importSeq;
+      state.importPreview = null;
+      state.importPreviewText = null;
+      state.importReport = null;
+      state.importPreviewBusy = true;
+      setImportMessage('正在请服务器只读检查清单，请稍候…');
+      clearNotice();
+      updateImportUi();
+      try {
+        const data = await requestApi('POST', '/api/places/preview', { format: 'csv', text });
+        if (token !== state.importSeq) return null;
+        if (!isValidPreview(data)) {
+          throw new ApiRequestError('服务返回的预览内容不完整，请稍后重试。', { kind: 'invalid-response' });
+        }
+        state.importPreview = data;
+        state.importPreviewText = text;
+        state.importPreviewBusy = false;
+        renderImportPreview(data);
+        setImportMessage('预览已生成，尚未写入任何店铺。请检查后决定是否确认导入。', 'success');
+        updateImportUi();
+        return data;
+      } catch (error) {
+        if (token !== state.importSeq) return null;
+        state.importPreviewBusy = false;
+        state.importPreview = null;
+        state.importPreviewText = null;
+        setImportMessage('预览失败：' + friendlyError(error, '请稍后重试。'), 'error');
+        setNotice('清单预览没有完成：' + friendlyError(error, '请稍后重试。'), 'error', {
+          label: '重试预览', handler: () => {
+            if (byId('import-text').value === text) return showImportPreview({ format: 'csv', text });
+            return undefined;
+          }
+        }, 'import');
+        updateImportUi();
+        return null;
+      } finally {
+        if (token === state.importSeq) {
+          state.importPreviewBusy = false;
+          updateImportUi();
+        }
+      }
+    }
+
+    function mergeRowErrors(previewErrors, reportErrors) {
+      const merged = new Map();
+      (Array.isArray(previewErrors) ? previewErrors : []).forEach((item) => {
+        if (isValidRowError(item)) merged.set(item.sourceRow, { sourceRow: item.sourceRow, error: item.error });
+      });
+      (Array.isArray(reportErrors) ? reportErrors : []).forEach((item) => {
+        if (isValidRowError(item)) merged.set(item.sourceRow, { sourceRow: item.sourceRow, error: item.error });
+      });
+      return Array.from(merged.values()).sort((a, b) => a.sourceRow - b.sourceRow);
+    }
+
+    function renderImportReport(report, mergedErrors) {
+      byId('report-added').textContent = String(report.added);
+      byId('report-skipped').textContent = String(report.skipped);
+      byId('report-count').textContent = String(report.count);
+      byId('report-error-count').textContent = String(mergedErrors.length);
+      byId('import-report-lead').textContent = '本次确认：新增 ' + report.added + ' 家，跳过 ' + report.skipped + ' 条。';
+      const section = byId('import-report-error-section');
+      const list = byId('import-report-errors');
+      list.replaceChildren();
+      section.hidden = mergedErrors.length === 0;
+      mergedErrors.forEach((item) => list.append(makeEl('li', '', '第 ' + item.sourceRow + ' 条：' + item.error)));
+    }
+
+    async function confirmImport(preview) {
+      if (state.importConfirmBusy) return null;
+      if (!preview || state.importPreview !== preview || !Array.isArray(preview.rows)) {
+        setImportMessage('这份预览已经失效，请对当前原文重新点击「预览清单」。', 'error');
+        return null;
+      }
+      if (preview.rows.length === 0) {
+        setImportMessage('没有格式合法的记录可以确认导入。', 'error');
+        return null;
+      }
+      if (state.importPreviewText === null || byId('import-text').value !== state.importPreviewText) {
+        invalidateImportPreview('原文已经变化，旧预览已失效。请重新预览后再确认。');
+        return null;
+      }
+      const token = state.importSeq;
+      state.importConfirmBusy = true;
+      clearNotice();
+      setImportMessage('正在提交全部合法记录，请稍候，不要重复点击确认…');
+      updateImportUi();
+      try {
+        const report = await requestApi('POST', '/api/places/bulk', { places: preview.rows });
+        if (token !== state.importSeq) return null;
+        if (!isValidReport(report)) {
+          throw new ApiRequestError('服务返回的导入报告不完整，请先核对店铺列表再决定是否重试。', { kind: 'invalid-response' });
+        }
+        // 最终错误按 sourceRow 合并；跳过数只取本次报告，不累加预览值。
+        const mergedErrors = mergeRowErrors(preview.errors, report.errors);
+        state.importReport = {
+          added: report.added, skipped: report.skipped, count: report.count,
+          errors: report.errors.slice(), mergedErrors
+        };
+        state.importPreview = null;
+        state.importPreviewText = null;
+        state.importConfirmBusy = false;
+        renderImportReport(report, mergedErrors);
+        setImportMessage('导入已完成。报告采用确认时的真实结果；如需再导入同一份清单，请重新预览。', 'success');
+        updateImportUi();
+        if (byId('import-text').value === '') updateImportCharCount();
+        // 报告已拿到；随后刷新店铺列表，即使列表读取失败也不把已成功的导入说成失败。
+        const refreshed = await loadPlaces({ quiet: true });
+        if (refreshed) {
+          setNotice('导入完成：本次新增 ' + report.added + ' 家，跳过 ' + report.skipped + ' 条，全库现在共 ' + report.count + ' 家。', 'success', null, 'import');
+        } else {
+          setNotice('导入报告已经返回：新增 ' + report.added + ' 家，跳过 ' + report.skipped + ' 条。但店铺列表暂时没有刷新成功，请稍后重新读取。', 'warning', {
+            label: '重新读取店铺', handler: () => loadPlaces()
+          }, 'import');
+        }
+        return report;
+      } catch (error) {
+        if (token !== state.importSeq) return null;
+        state.importConfirmBusy = false;
+        updateImportUi();
+        const maybeCommitted = error instanceof ApiRequestError && (error.kind === 'timeout' || error.kind === 'network' || error.kind === 'invalid-response');
+        if (maybeCommitted) {
+          // 无法确认是否已提交时，先读列表，不自动再次提交，也不谎报新增或跳过数。
+          const message = '暂时无法确认导入是否完成：' + friendlyError(error, '连接中断。');
+          setImportMessage(message + ' 正在重新读取店铺列表核对，请稍候…', 'error');
+          const refreshed = await loadPlaces({ quiet: true });
+          if (refreshed) {
+            setImportMessage(message + ' 已重新读取店铺列表，请先核对；再次确认时服务器会跳过已保存的店铺。', 'error');
+            setNotice(message + ' 已重新读取店铺列表，请核对后再决定是否再次确认；预览仍然保留，不会自动重发。', 'warning', {
+              label: '再次确认（已保存的会跳过）', handler: () => confirmImport(preview)
+            }, 'import');
+          } else {
+            setImportMessage(message + ' 尝试重新读取店铺列表也没有成功，请先确认服务状态；预览仍然保留，不会自动重发。', 'error');
+            setNotice(message + ' 想重新读取店铺列表核对，但这次读取也没有成功。请先确认服务状态，预览仍然保留，不会自动重发。', 'warning', {
+              label: '重新读取店铺', handler: () => loadPlaces()
+            }, 'import');
+          }
+        } else {
+          setImportMessage('确认导入失败：' + friendlyError(error, '请稍后重试。') + ' 预览仍保留，可以修正或稍后再试。', 'error');
+          setNotice('确认导入失败：' + friendlyError(error, '请稍后重试。'), 'error', {
+            label: '重试确认导入', handler: () => confirmImport(preview)
+          }, 'import');
+        }
+        return null;
+      } finally {
+        if (token === state.importSeq) {
+          state.importConfirmBusy = false;
+          updateImportUi();
+        }
+      }
+    }
+
+    function cancelImportPreview() {
+      if (state.importPreviewBusy || state.importConfirmBusy) return;
+      invalidateImportPreview('已取消本次预览，没有向店铺列表写入任何内容。');
+      if (state.noticeSource === 'import') clearNotice();
+    }
+
+    function fillImportExample() {
+      if (state.importPreviewBusy || state.importConfirmBusy) return;
+      byId('import-text').value = EXAMPLE_CSV;
+      state.importFileName = '四条核对样例';
+      byId('import-file-name').textContent = '当前：四条核对样例（可直接修改）';
+      updateImportCharCount();
+      invalidateImportPreview('已填入四条核对样例，请点击「预览清单」。');
+      if (state.noticeSource === 'import') clearNotice();
+    }
+
+    function handleImportTextChanged() {
+      updateImportCharCount();
+      if (state.importPreview || state.importReport || state.importPreviewBusy) {
+        invalidateImportPreview('原文已经变化，旧预览已失效。请重新点击「预览清单」。');
+      } else {
+        updateImportUi();
+      }
+      if (state.noticeSource === 'import') clearNotice();
+    }
+
+    async function handleImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || state.importConfirmBusy) return;
+      try {
+        const text = await file.text();
+        byId('import-text').value = text;
+        state.importFileName = file.name;
+        byId('import-file-name').textContent = '当前文件：' + file.name;
+        updateImportCharCount();
+        invalidateImportPreview('已按 UTF-8 读取「' + file.name + '」，请点击「预览清单」检查内容。');
+        if (state.noticeSource === 'import') clearNotice();
+      } catch (error) {
+        setImportMessage('读取文件失败：' + friendlyError(error, '请确认文件是 UTF-8 编码的 CSV。'), 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    /* ── 事件绑定与页面启动 ───────────────────────────────────── */
+    function bindEvents() {
+      document.querySelectorAll('[data-view-target]').forEach((button) => {
+        button.addEventListener('click', () => setView(button.dataset.viewTarget));
+      });
+
+      byId('meal-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        submitMeal(true);
+      });
+      byId('change-batch-btn').addEventListener('click', () => { changeBatch(state.results.slice()); });
+      byId('clear-history-btn').addEventListener('click', () => {
+        if (state.events.length === 0) return;
+        if (!window.confirm('确定清空喜好记录吗？这会清除保存在当前浏览器里的反馈、口味摘要和换批进度；不会删除店铺，也不会删除已显示的卡片。')) return;
+        clearHistory(true);
+      });
+      byId('budget').addEventListener('input', () => {
+        if (byId('meal-form-error').hidden === false) clearMealFormError();
+      });
+      byId('temp').addEventListener('input', () => {
+        if (byId('meal-form-error').hidden === false) clearMealFormError();
+      });
+
+      byId('place-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        savePlace(readPlaceForm(), state.editingPlaceId);
+      });
+      byId('place-cancel-btn').addEventListener('click', () => editPlace(null));
+      byId('places-refresh-btn').addEventListener('click', () => loadPlaces());
+      ['place-name', 'place-category', 'place-address', 'place-price'].forEach((id) => {
+        byId(id).addEventListener('input', () => {
+          if (byId('place-form-error').hidden === false) clearPlaceFormError();
+          if (state.placeConflict) renderConflict();
+        });
+      });
+      byId('conflict-accept-latest').addEventListener('click', () => {
+        const conflictState = state.placeConflict;
+        if (!conflictState || !conflictState.latest || state.placeSaving) return;
+        editPlace(conflictState.latest);
+        setNotice('已采用服务器里的最新资料，请核对后再修改并保存。', 'info', null, 'places');
+      });
+      byId('conflict-keep-draft').addEventListener('click', () => {
+        const conflictState = state.placeConflict;
+        if (!conflictState || !conflictState.latest || state.placeSaving) return;
+        // 只采用最新版本号供下一次手动保存；不自动发送 PUT，也不覆盖草稿文字。
+        state.editingVersion = conflictState.latest.version;
+        state.placeConflict = null;
+        renderConflict();
+        syncPlaceControls();
+        setNotice('已核对最新资料。你的草稿仍然保留，确认无误后请再次点击「保存修改」。', 'info', null, 'places');
+      });
+      byId('conflict-reload').addEventListener('click', () => reloadConflictLatest());
+
+      byId('import-text').addEventListener('input', handleImportTextChanged);
+      byId('import-file').addEventListener('change', handleImportFile);
+      byId('import-example-btn').addEventListener('click', fillImportExample);
+      byId('import-preview-btn').addEventListener('click', () => {
+        showImportPreview({ format: 'csv', text: byId('import-text').value });
+      });
+      byId('import-cancel-btn').addEventListener('click', cancelImportPreview);
+      byId('import-confirm-btn').addEventListener('click', () => {
+        if (state.importPreview) confirmImport(state.importPreview);
+      });
+    }
+
+    function init() {
+      state.events = loadStoredEvents();
+      state.profileReady = state.events.length === 0;
+      renderSummary();
+      renderResults(state.results);
+      bindEvents();
+      updateImportCharCount();
+      updateControls();
+      renderPlaces();
+      refreshHealth();
+      if (state.events.length > 0) syncProfile();
+    }
+
+    // 脚本放在 body 末尾，DOM 已全部解析；无需外部依赖或构建步骤。
+    init();
+  </script>
+</body>
+</html>
