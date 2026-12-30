@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
@@ -33,6 +34,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootApplication
@@ -42,13 +44,26 @@ public class TasteTimeApplication {
         SpringApplication.run(TasteTimeApplication.class, args);
     }
 
-    // 禁止小数自动转换
+    // 只为前后端传递的数据类开放字段映射，兼容公共类中的包内可见方法。
+    @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY)
+    private abstract static class ApiFields {}
+
     @Bean
     public JsonMapperBuilderCustomizer checkInteger() {
         return new JsonMapperBuilderCustomizer() {
             @Override
             public void customize(JsonMapper.Builder builder) {
+                // 预算和人均价格必须是整数，不能把 15.9 自动截成 15。
                 builder.disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
+                builder.disable(MapperFeature.ALLOW_COERCION_OF_SCALARS);
+                builder.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+                Class<?>[] types = {Health.class, Dish.class, MealRequest.class, Event.class,
+                        HistoryInput.class, Summary.class, MealResult.class, Pick.class, Parts.class,
+                        Place.class, PlaceInput.class, ApiError.class, ImportText.class,
+                        ImportInput.class, ImportRow.class, RowError.class, Preview.class, Report.class};
+                for(Class<?> type : types) {
+                    builder.addMixIn(type, ApiFields.class);
+                }
             }
         };
     }
