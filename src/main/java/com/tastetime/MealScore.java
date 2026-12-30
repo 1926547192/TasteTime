@@ -54,9 +54,8 @@ public class MealScore {
         if (temp == null) {
             temp = 22;
         }
-        // 实时天气允许 -90 至 60 ℃；手动输入的 -5 至 40 ℃ 由前端限制。
-        if (temp < -90 || temp > 60) {
-            throw new InvalidInputException("temp", "温度必须在 -90 至 60 ℃之间");
+        if (temp < -5 || temp > 40) {
+            throw new InvalidInputException("temp", "温度必须在 -5 至 40 ℃之间");
         }
 
         String weather = input.getWeather();
@@ -234,15 +233,15 @@ public class MealScore {
             throw new InvalidInputException("", "缺少店铺资料");
         }
 
-        String name = input.getName();
-        if (name == null || name.isBlank()) {
+        String name = input.getName() == null ? "" : input.getName().strip();
+        if (name.isEmpty()) {
             throw new InvalidInputException("name", "店名不能为空");
         }
         if (name.length() > 80) {
             throw new InvalidInputException("name", "店名最多 80 个字符");
         }
 
-        String address = input.getAddress() == null ? "" : input.getAddress();
+        String address = input.getAddress() == null ? "" : input.getAddress().strip();
         if (address.length() > 80) {
             throw new InvalidInputException("address", "地址最多 80 个字符");
         }
@@ -252,41 +251,9 @@ public class MealScore {
             category = "其他";
         }
 
-        String note = input.getNote() == null ? "" : input.getNote();
-        if (note.length() > 120) {
-            throw new InvalidInputException("note", "备注最多 120 个字符");
-        }
-
         Integer price = input.getPrice();
         if (price != null && (price < 0 || price > 500)) {
             throw new InvalidInputException("price", "人均需在 0 至 500 元之间");
-        }
-
-        Double lat = input.getLat();
-        Double lng = input.getLng();
-        if ((lat == null) != (lng == null)) {
-            throw new InvalidInputException(lat == null ? "lat" : "lng", "纬度和经度必须同时填写");
-        }
-        if (lat != null) {
-            if (!Double.isFinite(lat) || lat < -90 || lat > 90) {
-                throw new InvalidInputException("lat", "纬度需在 -90 至 90 之间");
-            }
-            if (!Double.isFinite(lng) || lng < -180 || lng > 180) {
-                throw new InvalidInputException("lng", "经度需在 -180 至 180 之间");
-            }
-        }
-
-        Integer distance = input.getDistance();
-        if (distance != null && (distance < 0 || distance > 50000)) {
-            throw new InvalidInputException("distance", "手填距离需在 0 至 50000 米之间");
-        }
-
-        String image = input.getImage();
-        if (image != null && image.isBlank()) {
-            image = null;
-        }
-        if (image != null && input.isRemoveImage()) {
-            throw new InvalidInputException("image", "不能同时更换和清除图片");
         }
 
         Long version = input.getVersion();
@@ -298,75 +265,9 @@ public class MealScore {
         result.setName(name);
         result.setAddress(address);
         result.setCategory(category);
-        result.setNote(note);
         result.setPrice(price);
-        result.setLat(lat);
-        result.setLng(lng);
-        result.setDistance(distance);
-        result.setImage(image);
-        result.setRemoveImage(input.isRemoveImage());
         result.setVersion(version);
         return result;
-    }
-
-    public static NearItem resolveDistance(Point origin, Place place) {
-        if (place == null) {
-            throw new InvalidInputException("place", "缺少店铺资料");
-        }
-
-        Double meters;
-        String source;
-        if (origin != null && place.getLat() != null && place.getLng() != null) {
-            Point target = new Point();
-            target.setLat(place.getLat());
-            target.setLng(place.getLng());
-            target.setSystem("WGS84");
-            meters = MealRank.distanceMeters(origin, target);
-            source = "gps";
-        } else if (place.getDistance() != null) {
-            meters = place.getDistance().doubleValue();
-            source = "manual";
-        } else {
-            meters = null;
-            source = "none";
-        }
-
-        NearItem item = new NearItem();
-        item.setPlace(place);
-        item.setMeters(meters);
-        item.setSource(source);
-        item.setAdvice(travelAdvice(meters, source));
-        return item;
-    }
-
-    public static String travelAdvice(Double meters, String source) {
-        if (meters == null || !Double.isFinite(meters) || meters < 0
-                || source == null || "none".equals(source)) {
-            return "距离未知";
-        }
-        if (meters == 0) {
-            return "同一位置";
-        }
-
-        int walkMinutes = Math.max(1, (int) Math.round(meters / 80.0));
-        int rideMinutes = Math.max(1, (int) Math.round(meters / 250.0));
-        long roundedMeters = Math.round(meters);
-        String distanceText = ("manual".equals(source) ? "约 " : "") + roundedMeters + " 米";
-
-        String level;
-        if (meters <= 120) {
-            level = "很近";
-        } else if (meters <= 600) {
-            level = "建议步行";
-        } else if (meters <= 1500) {
-            level = "建议骑行";
-        } else if (meters <= 3500) {
-            level = "稍远";
-        } else {
-            level = "专程前往";
-        }
-        return distanceText + "，" + level
-                + "（步行约 " + walkMinutes + " 分钟，骑行约 " + rideMinutes + " 分钟）";
     }
 
     public static List<RawRow> parseCsv(String text) {
@@ -449,23 +350,14 @@ public class MealScore {
         Map<String, String> values = row.getValues();
         String name = textValue(values, "店名", "名称", "name");
         String category = textValue(values, "品类", "分类", "category");
-        Integer price = integerValue(values, "price", "价格", "人均", "price");
+        Integer price = integerValue(values, "price", "价格", "人均", "价格", "price");
         String address = textValue(values, "地址", "address");
-        String note = textValue(values, "备注", "note");
-        Double lat = doubleValue(values, "lat", "纬度", "lat");
-        Double lng = doubleValue(values, "lng", "经度", "lng", "lon");
-        Integer distance = integerValue(values, "distance", "距离", "distance");
 
         PlaceInput input = new PlaceInput();
         input.setName(name);
         input.setCategory(category);
         input.setPrice(price);
         input.setAddress(address);
-        input.setNote(note);
-        input.setLat(lat);
-        input.setLng(lng);
-        input.setDistance(distance);
-        input.setRemoveImage(false);
 
         PlaceInput place = validatePlace(input);
         return new ImportRow(row.getSourceRow(), place);
@@ -521,19 +413,6 @@ public class MealScore {
             return Integer.parseInt(value.trim());
         } catch (NumberFormatException e) {
             throw new InvalidInputException(field, label + "必须是整数");
-        }
-    }
-
-    private static Double doubleValue(Map<String, String> values, String field,
-                                      String label, String... aliases) {
-        String value = lookup(values, aliases);
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-        try {
-            return Double.parseDouble(value.trim());
-        } catch (NumberFormatException e) {
-            throw new InvalidInputException(field, label + "必须是数字");
         }
     }
 }
