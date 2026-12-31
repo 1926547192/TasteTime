@@ -44,7 +44,6 @@ public class TasteTimeApplication {
         SpringApplication.run(TasteTimeApplication.class, args);
     }
 
-    // 只为前后端传递的数据类开放字段映射，兼容公共类中的包内可见方法。
     @JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.ANY)
     private abstract static class ApiFields {}
 
@@ -53,7 +52,6 @@ public class TasteTimeApplication {
         return new JsonMapperBuilderCustomizer() {
             @Override
             public void customize(JsonMapper.Builder builder) {
-                // 预算和人均价格必须是整数，不能把 15.9 自动截成 15。
                 builder.disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
                 builder.disable(MapperFeature.ALLOW_COERCION_OF_SCALARS);
                 builder.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
@@ -69,8 +67,6 @@ public class TasteTimeApplication {
     }
 }
 
-// 输入错误类
-// 控制器可以专门识别统一返回400
 class InvalidInputException extends IllegalArgumentException {
     private final String field;
 
@@ -84,9 +80,8 @@ class InvalidInputException extends IllegalArgumentException {
     }
 }
 
-// 控制器
-@RestController         // 负责接收HTTP请求并直接返回JSON
-@RestControllerAdvice   // 这个类中的异常处理方法可以处理控制器异常
+@RestController
+@RestControllerAdvice
 class MealController {
     private static final int MAX_ROWS = 200;
     private static final Logger log = LoggerFactory.getLogger(MealController.class);
@@ -107,7 +102,6 @@ class MealController {
         List<Dish> menu = store.loadDishes(false);
         List<Place> places = store.listPlaces();
 
-        // 喜好要对照完整菜单统计，换批只排除本轮看过的菜。
         Profile profile = MealRank.buildProfile(request.getEvents(), menu);
         Pool pool = MealRank.excludeShown(menu, request.getExcludeIds());
         List<Pick> candidates = new ArrayList<>();
@@ -128,7 +122,6 @@ class MealController {
             candidates.add(new Pick(dish, score, match, over, reasons, parts, placeName));
         }
 
-        // 正式评分先排预算内的菜，不足三道时允许用超支的菜补齐。
         List<Pick> results = MealRank.pickTopThree(candidates, false);
         return new MealResult(results, profile.getSummary(), pool.isReset());
     }
@@ -167,7 +160,6 @@ class MealController {
         return store.deletePlace(id, version);
     }
 
-    // 这里只检查参数。版本是否过期，要由数据库在修改或删除时一起判断。
     private void checkIdAndVersion(String id, Long version) {
         if(id.isBlank() || id.length() > 34) {
             throw new InvalidInputException("id", "店铺编号无效");
@@ -189,7 +181,6 @@ class MealController {
             throw new InvalidInputException("text", "请输入店铺清单");
         }
 
-        // 引号里面也可能有换行，所以要等 C 拆出完整记录后再计数。
         List<RawRow> rawRows = MealScore.parseCsv(input.getText());
         checkRowCount(rawRows.size());
         List<ImportRow> rows = new ArrayList<>();
@@ -202,7 +193,6 @@ class MealController {
             }
         }
 
-        // 预览只估计重复数。所有合法行都要交给网页，确认时再按当时的库判断。
         List<ImportRow> added = MealRank.deduplicate(store.listPlaces(), rows);
         return new Preview(rows, rows.size() - added.size(), errors);
     }
@@ -222,7 +212,6 @@ class MealController {
         List<ImportRow> rows = new ArrayList<>();
         List<RowError> errors = new ArrayList<>();
         for(ImportRow row : places) {
-            // 预览剔除错误行后，原序号可以不连续，但不能缺失、越界或重复。
             if(row == null || row.getSourceRow() < 1 || row.getSourceRow() > MAX_ROWS) {
                 throw new InvalidInputException("sourceRow", "原记录序号应在 1 到 " + MAX_ROWS + " 之间");
             }
@@ -242,7 +231,6 @@ class MealController {
             }
         }
 
-        // 一次提交给 B，实际新增数、跳过数和全库总数都以事务结果为准。
         Report report = store.appendPlaces(rows);
         errors.addAll(report.getErrors());
         return new Report(report.getAdded(), report.getSkipped(), report.getCount(), errors);
@@ -286,7 +274,6 @@ class MealController {
             return ResponseEntity.status(404).body(new ApiError("店铺不存在，请返回列表", "id"));
         }
 
-        // 保留 Spring 给出的状态码。意外错误只在服务端记录详细原因。
         if(cause instanceof ErrorResponse error && error.getStatusCode().is4xxClientError()) {
             int status = error.getStatusCode().value();
             String message = "请求参数有误";
